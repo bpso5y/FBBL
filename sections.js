@@ -6,6 +6,7 @@ const intro = (eyebrow, title, detail = "") => `<div class="page-intro"><div><p 
 const mark = name => { const item = F.team(name); return item ? `<img src="${F.logo(item.name)}" alt="${F.esc(item.name)} logo" />` : ""; };
 const pct = (w, l) => F.pct(w, l);
 const gameLine = game => `<div class="game-line"><div class="game-line-date"><b>${F.esc(F.formatDate(game.game_date))}</b><small>${F.esc(game.series || "FBBL")}</small></div><div class="game-side">${mark(game.away_team)}<b>${F.esc(game.away_team)}</b><span>${game.away_score ?? "—"}</span></div><div class="game-vs">${game.status === "final" ? "FINAL" : game.status === "live" ? "LIVE" : "AT"}</div><div class="game-side">${mark(game.home_team)}<b>${F.esc(game.home_team)}</b><span>${game.home_score ?? "—"}</span></div><span class="status-pill ${F.esc(game.status || "upcoming")}">${F.esc(game.status || "upcoming")}</span></div>`;
+const scheduleGameLine = game => `<div class="schedule-game"><span class="schedule-game-number">GAME ${F.esc(game.game_number || "—")}</span><div class="schedule-matchup"><span>${mark(game.away_team)}<b>${F.esc(game.away_team)}</b><small>${game.away_score ?? "—"}</small></span><i>AT</i><span>${mark(game.home_team)}<b>${F.esc(game.home_team)}</b><small>${game.home_score ?? "—"}</small></span></div><span class="status-pill ${F.esc(game.status || "upcoming")}">${F.esc(game.status || "upcoming")}</span></div>`;
 
 function pageHeader(label, title, summary) { return intro(label, title, summary); }
 function renderTeams(rows = []) {
@@ -26,7 +27,7 @@ async function renderSchedule(games, filtered = false) {
     const visible = games.filter(g => (!selectedTeam || g.home_team === selectedTeam || g.away_team === selectedTeam) && (!selectedSeries || String(g.series_number) === selectedSeries) && (!selectedStatus || g.status === selectedStatus));
     const groups = new Map();
     visible.forEach(g => { const key = g.series_number || g.series || "Schedule"; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(g); });
-    root.querySelector("#schedule-rows").innerHTML = visible.length ? [...groups.entries()].map(([key, rows]) => `<section class="series-block"><header><span class="eyebrow">${F.esc(rows[0].series || `Series ${key}`)}</span><span>${rows.length} game${rows.length === 1 ? "" : "s"}</span></header>${rows.map(gameLine).join("")}</section>`).join("") : blank("No games match those filters", "Clear a filter to see the full league schedule.");
+    root.querySelector("#schedule-rows").innerHTML = visible.length ? [...groups.entries()].map(([key, rows]) => `<section class="series-block"><header><span class="eyebrow">${F.esc(rows[0].series || `Series ${key}`)}</span><span>${rows.length} of 2 games</span></header><div class="series-games">${rows.map(scheduleGameLine).join("")}</div></section>`).join("") : blank("No games match those filters", "Clear a filter to see the full league schedule.");
   };
   [teamInput, seriesInput, statusInput].forEach(el => el.addEventListener("input", draw));
   draw();
@@ -52,14 +53,14 @@ async function renderPlayerDirectory(players = []) {
   const search = root.querySelector("#player-search"), teamFilter = root.querySelector("#player-team");
   const draw = () => {
     const result = players.filter(p => p.display_name.toLowerCase().includes(search.value.toLowerCase()) && (!teamFilter.value || p.team_name === teamFilter.value));
-    root.querySelector("#player-results").innerHTML = result.length ? `<div class="player-directory-grid">${result.map(p => `<a class="player-directory-card" href="player.html?id=${encodeURIComponent(p.id)}"><div class="player-avatar">${p.avatar_url ? `<img src="${F.esc(p.avatar_url)}" alt=""/>` : "F"}</div><div><h2>${F.esc(p.display_name)}</h2><p>${F.esc(p.team_name || "Team TBA")} · ${F.esc(p.position || "Position TBA")}</p><span>View profile →</span></div><b>${p.jersey_number == null ? "—" : `#${F.esc(p.jersey_number)}`}</b></a>`).join("")}</div>` : blank(players.length ? "No players found" : "Roster announcements are pending", players.length ? "Try a different search or team filter." : "No player profiles have been entered yet. Check back when team rosters are published.");
+    root.querySelector("#player-results").innerHTML = result.length ? `<div class="player-directory-grid">${result.map(p => `<a class="player-directory-card" href="player.html?id=${encodeURIComponent(p.id)}"><div class="player-avatar">${p.avatar_url ? `<img src="${F.esc(p.avatar_url)}" alt=""/>` : "F"}</div><div><h2>${F.esc(p.display_name)}</h2><p>${F.esc(p.team_name || "Team TBA")} · ${F.esc(p.position || "Position TBA")}</p><span>View profile →</span></div><b>${p.overall_rating == null ? "OVR —" : `OVR ${F.esc(p.overall_rating)}`}</b></a>`).join("")}</div>` : blank(players.length ? "No players found" : "Roster announcements are pending", players.length ? "Try a different search or team filter." : "No player profiles have been entered yet. Check back when team rosters are published.");
   };
   [search, teamFilter].forEach(el => el.addEventListener("input", draw)); draw();
 }
 
-const statFields = [["Batting average", "batting_avg"], ["Home runs", "home_runs"], ["RBIs", "rbi"], ["Hits", "hits"], ["Runs", "runs"], ["Stolen bases", "stolen_bases"], ["On-base percentage", "on_base_pct"], ["Slugging percentage", "slugging_pct"], ["Pitcher wins", "pitcher_wins"], ["ERA", "era"], ["Strikeouts", "strikeouts"]];
+const statFields = [["Hits", "hits"], ["Home runs", "home_runs"], ["RBIs", "rbi"], ["Least RE · min. 15 IP", "earned_runs"], ["Strikeouts", "strikeouts"], ["Putouts", "putouts"]];
 function renderStatLeaderboards(players) {
-  root.innerHTML = `${pageHeader("THE NUMBERS", "STATISTICS CENTER", "Leaderboards use player statistics entered by the league. No sample stats are shown.")}<div class="subnav stat-tabs">${statFields.map(([label, field], i) => `<a href="#${field}" data-stat="${field}" ${i === 0 ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</div><div class="toolbar"><label class="filter-label" for="leader-team">TEAM</label><select class="select-field" id="leader-team"><option value="">All teams</option>${F.teams.map(t => `<option>${F.esc(t.name)}</option>`).join("")}</select><button id="leader-sort" class="button button-ghost" type="button">Sort: highest first ↓</button></div><div id="leaderboard"></div>`;
+  root.innerHTML = `${pageHeader("THE NUMBERS", "STATISTICS CENTER", "Season 1 leaderboards show the top three in each category. Official stats update as the league enters them.")}<div class="subnav stat-tabs">${statFields.map(([label, field], i) => `<a href="#${field}" data-stat="${field}" ${i === 0 ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</div><div class="toolbar"><label class="filter-label" for="leader-team">TEAM</label><select class="select-field" id="leader-team"><option value="">All teams</option>${F.teams.map(t => `<option>${F.esc(t.name)}</option>`).join("")}</select><button id="leader-sort" class="button button-ghost" type="button"></button></div><div id="leaderboard"></div>`;
   const tabs = [...root.querySelectorAll("[data-stat]")];
   const teamFilter = root.querySelector("#leader-team");
   let descending = true, activeField = statFields[0][1];
@@ -67,9 +68,11 @@ function renderStatLeaderboards(players) {
     activeField = field;
     tabs.forEach(t => t.toggleAttribute("aria-current", t.dataset.stat === field));
     const label = statFields.find(row => row[1] === field)[0];
-    const ranked = players.filter(p => p[field] !== null && p[field] !== undefined && p[field] !== "" && (!teamFilter.value || p.team_name === teamFilter.value)).sort((a, b) => descending ? Number(field === "era" ? a[field] - b[field] : b[field] - a[field]) : Number(field === "era" ? b[field] - a[field] : a[field] - b[field]));
-    root.querySelector("#leader-sort").textContent = `Sort: ${descending ? "highest" : "lowest"} first ${descending ? "↓" : "↑"}`;
-    root.querySelector("#leaderboard").innerHTML = ranked.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>RK</th><th>PLAYER</th><th>TEAM</th><th>${F.esc(label.toUpperCase())} ↕</th><th>PROFILE</th></tr></thead><tbody>${ranked.map((p, i) => `<tr><td>${i + 1}</td><td>${F.esc(p.display_name)}</td><td>${F.esc(p.team_name || "—")}</td><td>${F.esc(p[field])}</td><td><a class="text-link" href="player.html?id=${encodeURIComponent(p.id)}">Open →</a></td></tr>`).join("")}</tbody></table></div>` : blank(`${F.esc(label)} leaderboard is empty`, "Verified league statistics will appear here when player stats are entered.");
+    const ranked = players.filter(p => p[field] !== null && p[field] !== undefined && p[field] !== "" && (field !== "earned_runs" || Number(p.innings_pitched || 0) >= 15) && (!teamFilter.value || p.team_name === teamFilter.value)).sort((a, b) => descending ? Number(field === "earned_runs" ? a[field] - b[field] : b[field] - a[field]) : Number(field === "earned_runs" ? b[field] - a[field] : a[field] - b[field]));
+    const lowToHigh = field === "earned_runs" ? descending : !descending;
+    root.querySelector("#leader-sort").textContent = `Sort: ${lowToHigh ? "lowest" : "highest"} first ${lowToHigh ? "↑" : "↓"}`;
+    const topThree = ranked.slice(0, 3);
+    root.querySelector("#leaderboard").innerHTML = `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>RK</th><th>PLAYER</th><th>TEAM</th><th>${F.esc(label.toUpperCase())}</th><th>PROFILE</th></tr></thead><tbody>${[0, 1, 2].map(i => { const p = topThree[i]; return `<tr><td>${i + 1}</td><td>${p ? F.esc(p.display_name) : "TBA"}</td><td>${p ? F.esc(p.team_name || "—") : "—"}</td><td>${p ? F.esc(p[field]) : "0"}</td><td>${p ? `<a class="text-link" href="player.html?id=${encodeURIComponent(p.id)}">Open →</a>` : "—"}</td></tr>`; }).join("")}</tbody></table></div>${field === "earned_runs" ? `<p class="schedule-hint">Pitchers must have at least 15 innings pitched to qualify.</p>` : ""}`;
   };
   tabs.forEach(tab => tab.addEventListener("click", event => { event.preventDefault(); descending = true; draw(tab.dataset.stat); }));
   teamFilter.addEventListener("input", () => draw(activeField));
@@ -95,8 +98,8 @@ async function start() {
     let teamRow = null, playerRows = [], gameRows = [];
     if (db) {
       const [teamResult, playersResult, gamesResult] = await Promise.all([
-        db.from("teams").select("name,wins,losses,roster_size,logo_url,color,streak").eq("name", item.name).maybeSingle(),
-        db.from("players").select("id,display_name,position,jersey_number,avatar_url,batting_avg,home_runs,rbi").eq("team_name", item.name).order("display_name"),
+        db.from("teams").select("name,wins,losses,roster_size,logo_url,color,streak,manager_name").eq("name", item.name).maybeSingle(),
+        db.from("players").select("id,display_name,position,jersey_number,avatar_url,overall_rating,batting_avg,home_runs,rbi").eq("team_name", item.name).order("display_name"),
         db.from("games").select("home_team,away_team,game_date,series,series_number,game_number,status,home_score,away_score").or(`home_team.eq.${item.name},away_team.eq.${item.name}`).order("series_number")
       ]);
       if (!teamResult.error) teamRow = teamResult.data;
@@ -111,7 +114,7 @@ async function start() {
       ["HOME RUNS", playerRows.filter(p => p.home_runs != null).sort((a, b) => Number(b.home_runs) - Number(a.home_runs))[0], "home_runs"],
       ["RBIs", playerRows.filter(p => p.rbi != null).sort((a, b) => Number(b.rbi) - Number(a.rbi))[0], "rbi"]
     ];
-    root.innerHTML = `${pageHeader("CLUB PROFILE", item.name, "Official team page · Fortnite Baller Baseball League")}<section class="profile-hero" style="border-left:4px solid ${F.color(item.name)}"><img src="${F.logo(item.name)}" alt="${item.name} logo"/><div><h1>${F.esc(item.name)}</h1><p>Season 01 · ${teamRow ? "Official team profile" : "Roster and record pending"}</p></div></section><div class="stats-grid team-profile-stats"><div class="stat-tile"><span>RECORD</span><b>${record}</b></div><div class="stat-tile"><span>ROSTER</span><b>${teamRow?.roster_size ?? (playerRows.length || "—")}</b></div><div class="stat-tile"><span>STREAK</span><b>${F.esc(teamRow?.streak || "—")}</b></div><div class="stat-tile"><span>SEASON</span><b>01</b></div></div><div class="profile-columns"><section><h2 class="section-page-title">ROSTER</h2><div id="team-roster">${playerRows.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>PLAYER</th><th>POSITION</th><th>#</th></tr></thead><tbody>${playerRows.map(p => `<tr><td><a href="player.html?id=${encodeURIComponent(p.id)}">${F.esc(p.display_name)}</a></td><td>${F.esc(p.position || "—")}</td><td>${p.jersey_number ?? "—"}</td></tr>`).join("")}</tbody></table></div>` : blank("Roster pending", "No official players have been added for this team.")}</div></section><section><h2 class="section-page-title">TEAM LEADERS</h2><div class="team-leaders">${leaders.map(([label, player, key]) => `<div><span>${label}</span><b>${player ? `<a href="player.html?id=${encodeURIComponent(player.id)}">${F.esc(player.display_name)}</a>` : "—"}</b><strong>${player ? F.esc(player[key]) : "No stats"}</strong></div>`).join("")}</div><h2 class="section-page-title recent-games-title">RECENT & UPCOMING GAMES</h2><div id="team-games">${gameRows.length ? gameRows.map(gameLine).join("") : blank("No games available", "The team schedule will appear here.")}</div></section></div>`;
+    root.innerHTML = `${pageHeader("CLUB PROFILE", item.name, "Official team page · Fortnite Baller Baseball League")}<section class="profile-hero" style="border-left:4px solid ${F.color(item.name)}"><img src="${F.logo(item.name)}" alt="${item.name} logo"/><div><h1>${F.esc(item.name)}</h1><p>Season 01 · ${teamRow ? `PM: ${F.esc(teamRow.manager_name || "TBA")}` : "Roster and record pending"}</p></div></section><div class="stats-grid team-profile-stats"><div class="stat-tile"><span>RECORD</span><b>${record}</b></div><div class="stat-tile"><span>ROSTER</span><b>${teamRow?.roster_size ?? (playerRows.length || "—")}</b></div><div class="stat-tile"><span>STREAK</span><b>${F.esc(teamRow?.streak || "—")}</b></div><div class="stat-tile"><span>SEASON</span><b>01</b></div></div><div class="profile-columns"><section><h2 class="section-page-title">ROSTER</h2><div id="team-roster">${playerRows.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>PLAYER</th><th>OVR</th><th>POSITION</th></tr></thead><tbody>${playerRows.map(p => `<tr><td><a href="player.html?id=${encodeURIComponent(p.id)}">${F.esc(p.display_name)}</a></td><td>${p.overall_rating ?? "—"}</td><td>${F.esc(p.position || "—")}</td></tr>`).join("")}</tbody></table></div>` : blank("Roster pending", "No official players have been added for this team.")}</div></section><section><h2 class="section-page-title">TEAM LEADERS</h2><div class="team-leaders">${leaders.map(([label, player, key]) => `<div><span>${label}</span><b>${player ? `<a href="player.html?id=${encodeURIComponent(player.id)}">${F.esc(player.display_name)}</a>` : "—"}</b><strong>${player ? F.esc(player[key]) : "No stats"}</strong></div>`).join("")}</div><h2 class="section-page-title recent-games-title">RECENT & UPCOMING GAMES</h2><div id="team-games">${gameRows.length ? gameRows.map(gameLine).join("") : blank("No games available", "The team schedule will appear here.")}</div></section></div>`;
   } else if (page === "standings") {
     let rows = [];
     if (db) { const result = await db.from("teams").select("name,wins,losses,streak,rank").order("rank"); if (!result.error) rows = result.data || []; }
@@ -126,17 +129,17 @@ async function start() {
     }
   } else if (page === "players") {
     let players = [];
-    if (db) { const result = await db.from("players").select("id,display_name,team_name,position,jersey_number,avatar_url").order("display_name"); if (!result.error) players = result.data || []; }
+    if (db) { const result = await db.from("players").select("id,display_name,team_name,position,jersey_number,avatar_url,overall_rating").order("display_name"); if (!result.error) players = result.data || []; }
     await renderPlayerDirectory(players);
   } else if (page === "player") {
     const id = new URLSearchParams(location.search).get("id");
     let player = null;
     if (db && id) { const result = await db.from("players").select("*").eq("id", id).maybeSingle(); if (!result.error) player = result.data; }
     if (!player) { root.innerHTML = `${pageHeader("PLAYER PROFILE", "PLAYER NOT FOUND", "No player profile is available for this link yet.")}<a class="text-link" href="players.html">Back to players →</a>`; return; }
-    root.innerHTML = `${pageHeader("PLAYER PROFILE", F.esc(player.display_name))}<section class="profile-hero"><div class="player-avatar large-avatar">${player.avatar_url ? `<img src="${F.esc(player.avatar_url)}" alt=""/>` : "F"}</div><div><h1>${F.esc(player.display_name)}</h1><p>${F.esc(player.team_name || "Team TBA")} · ${F.esc(player.position || "Position TBA")} · ${player.jersey_number == null ? "Number TBA" : `#${player.jersey_number}`}</p></div></section><h2 class="section-page-title profile-stats-title">PLAYER STATISTICS</h2><div class="stats-grid">${[["AVG", "batting_avg"], ["HR", "home_runs"], ["RBI", "rbi"], ["HITS", "hits"], ["RUNS", "runs"], ["SB", "stolen_bases"], ["OBP", "on_base_pct"], ["SLG", "slugging_pct"], ["PITCHER WINS", "pitcher_wins"], ["ERA", "era"], ["STRIKEOUTS", "strikeouts"]].map(([label, key]) => `<div class="stat-tile"><span>${label}</span><b>${player[key] ?? "—"}</b></div>`).join("")}</div>`;
+    root.innerHTML = `${pageHeader("PLAYER PROFILE", F.esc(player.display_name))}<section class="profile-hero"><div class="player-avatar large-avatar">${player.avatar_url ? `<img src="${F.esc(player.avatar_url)}" alt=""/>` : "F"}</div><div><h1>${F.esc(player.display_name)}</h1><p>${F.esc(player.team_name || "Team TBA")} · ${F.esc(player.position || "Position TBA")} · ${player.jersey_number == null ? "Number TBA" : `#${player.jersey_number}`} · OVR ${player.overall_rating ?? "—"}</p></div></section><h2 class="section-page-title profile-stats-title">PLAYER STATISTICS</h2><div class="stats-grid">${[["AVG", "batting_avg"], ["HR", "home_runs"], ["RBI", "rbi"], ["HITS", "hits"], ["RUNS", "runs"], ["SB", "stolen_bases"], ["OBP", "on_base_pct"], ["SLG", "slugging_pct"], ["PITCHER WINS", "pitcher_wins"], ["ERA", "era"], ["STRIKEOUTS", "strikeouts"]].map(([label, key]) => `<div class="stat-tile"><span>${label}</span><b>${player[key] ?? "—"}</b></div>`).join("")}</div>`;
   } else if (page === "stats") {
     let players = [];
-    if (db) { const result = await db.from("players").select("id,display_name,team_name,batting_avg,home_runs,rbi,hits,runs,stolen_bases,on_base_pct,slugging_pct,pitcher_wins,era,strikeouts"); if (!result.error) players = result.data || []; }
+    if (db) { const result = await db.from("players").select("id,display_name,team_name,batting_avg,home_runs,rbi,hits,runs,stolen_bases,on_base_pct,slugging_pct,pitcher_wins,era,strikeouts,earned_runs,innings_pitched,putouts"); if (!result.error) players = result.data || []; }
     renderStatLeaderboards(players);
   } else if (page === "news") {
     let articles = [];
@@ -145,8 +148,30 @@ async function start() {
   } else if (page === "awards") {
     let awards = [];
     if (db) { const result = await db.from("awards").select("title,season,recipient,team_name,details,awarded_at").order("awarded_at", { ascending: false }); if (!result.error) awards = result.data || []; }
-    root.innerHTML = `${pageHeader("RECOGNITION", "LEAGUE AWARDS", "Award winners are listed after they are officially announced.")}${awards.length ? `<div class="awards-grid">${awards.map(a => `<article class="award-card"><span>FBBL HONORS · SEASON ${F.esc(a.season)}</span><h2>${F.esc(a.title)}</h2><b>${F.esc(a.recipient)}</b><p>${F.esc(a.team_name || "")} ${F.esc(a.details || "")}</p></article>`).join("")}</div>` : blank("No awards announced yet", "Official award winners will appear here after league announcements.")}`;
+    const categories = [
+      ["MVP", "National League"], ["MVP", "American League"], ["Cy Young", "National League"], ["ROTY", "League-wide"],
+      ["PM of the Year", "League-wide"], ["Batting Title (Sifi Award)", "National League"],
+      ...[1, 2, 3].flatMap(n => [[`Silver Slugger ${n}`, "National League"], [`Silver Slugger ${n}`, "American League"]]),
+      ["Platinum Glove", "National League"],
+      ...["National League", "American League"].flatMap(league => ["RF", "LF", "P"].map(position => [`Gold Glove · ${league} · ${position}`, league])),
+      ["FBBL Best Duo", "League-wide"], ["LMVP", "League-wide"]
+    ];
+    const seasonAwards = awards.filter(a => String(a.season).replace(/^0+/, "") === "1");
+    root.innerHTML = `${pageHeader("RECOGNITION · SEASON 1", "FBBL AWARDS", "Season 1 award categories. Winners will appear as the league announces them.")}<div class="awards-grid">${categories.map(([title, league]) => { const recordTitle = league === "League-wide" ? title : `${title} — ${league}`; const winner = seasonAwards.find(a => a.title.toLowerCase() === recordTitle.toLowerCase()); return `<article class="award-card"><span>SEASON 1 · ${F.esc(league.toUpperCase())}</span><h2>${F.esc(title)}</h2><b>${winner ? F.esc(winner.recipient) : "Winner to be announced"}</b>${winner ? `<p>${F.esc(winner.team_name || "")} ${F.esc(winner.details || "")}</p>` : ""}</article>`; }).join("")}</div><p class="schedule-hint">Past season winners are collected in <a class="text-link" href="history.html">League History →</a></p>`;
+  } else if (page === "history") {
+    let awards = [], games = [];
+    if (db) {
+      const [awardResult, gameResult] = await Promise.all([
+        db.from("awards").select("title,season,recipient,team_name,details,awarded_at").order("awarded_at", { ascending: false }),
+        db.from("games").select("series,series_number,game_number,home_team,away_team,home_score,away_score,status,game_date").eq("status", "final").order("series_number").order("game_number")
+      ]);
+      if (!awardResult.error) awards = awardResult.data || [];
+      if (!gameResult.error) games = gameResult.data || [];
+    }
+    const seasons = [...new Set(awards.map(a => String(a.season)))];
+    root.innerHTML = `${pageHeader("THE ARCHIVE", "LEAGUE HISTORY", "Season award winners and completed game results, recorded as the FBBL grows.")}<div class="history-section"><div class="section-heading"><h2>SEASON AWARDS</h2></div>${seasons.length ? seasons.map(season => `<section class="history-season"><h3>SEASON ${F.esc(season)}</h3><div class="awards-grid">${awards.filter(a => String(a.season) === season).map(a => `<article class="award-card"><span>FBBL HONORS</span><h2>${F.esc(a.title)}</h2><b>${F.esc(a.recipient)}</b><p>${F.esc(a.team_name || "")} ${F.esc(a.details || "")}</p></article>`).join("")}</div></section>`).join("") : blank("No award history yet", "Season award winners will be archived here after they are entered in the admin page.")}</div><div class="history-section"><div class="section-heading"><h2>COMPLETED GAMES</h2></div>${games.length ? `<div class="schedule-list">${games.map(gameLine).join("")}</div>` : blank("No completed games yet", "Final scores will be kept here as the season is played.")}</div>`;
   }
 }
 
 start();
+
