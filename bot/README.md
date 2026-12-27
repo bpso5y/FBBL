@@ -21,5 +21,7 @@ Python bot built with `discord.py`. It reads and updates the same Supabase Postg
 
 Batting SO and pitcher K are stored separately. AVG is H / AB. OBP is (H + BB) / (AB + BB). ERA is (ER × 9) / IP. ERA leaders require at least 15 IP. IP is stored as a decimal value; enter 3.0 for three innings or 3.2 for 3.2 innings in this league's numeric format.
 
+The bot can sync members with the `stlouiscardinals`, `newyorkyankees`, `bostonredsox`, and `losangelesdodgers` roles (or the short role names `cardinals`, `yankees`, `redsox`, and `dodgers`) into the website's player table. Enable **Server Members Intent** in the Discord Developer Portal. The sync runs when the bot starts, when a member joins or changes roles, and through the manager-only `/sync-rosters` command. The first sync links existing players when their Discord display name and team match; otherwise it creates a roster entry.
+
 The bot uses Supabase's REST interface to the PostgreSQL database. Its secret key is needed only by the bot process and must never be added to the public website's `config.js`.
 
