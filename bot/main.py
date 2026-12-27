@@ -196,9 +196,22 @@ async def reject_unless_manager(interaction: discord.Interaction) -> bool:
     return False
 
 
+commands_synced = False
+
+
 @bot.event
 async def on_ready():
+    global commands_synced
     print(f"FBBL bot online as {bot.user}")
+    if not commands_synced:
+        if GUILD_ID:
+            guild = discord.Object(id=int(GUILD_ID))
+            bot.tree.copy_global_to(guild=guild)
+            synced = await bot.tree.sync(guild=guild)
+        else:
+            synced = await bot.tree.sync()
+        commands_synced = True
+        print(f"Synced {len(synced)} FBBL slash commands.")
 
 
 @bot.tree.command(name="fbbl", description="About the Fortnite Baller Baseball League")
