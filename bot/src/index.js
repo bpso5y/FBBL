@@ -4,9 +4,19 @@ const { Client, Events, GatewayIntentBits, EmbedBuilder } = require("discord.js"
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/$/, "");
 const supabaseKey = process.env.SUPABASE_SECRET_KEY;
+const sampleTeams = [
+  { name: "Cardinals", wins: 0, losses: 0, rank: 1 },
+  { name: "Yankees", wins: 0, losses: 0, rank: 2 },
+  { name: "Red Sox", wins: 0, losses: 0, rank: 3 },
+  { name: "Dodgers", wins: 0, losses: 0, rank: 4 }
+];
+const sampleGames = [
+  { home_team: "Cardinals", away_team: "Yankees", game_date: null, status: "upcoming" },
+  { home_team: "Red Sox", away_team: "Dodgers", game_date: null, status: "upcoming" }
+];
 
 async function readTable(table, query) {
-  if (!supabaseUrl || !supabaseKey) throw new Error("Supabase environment variables are not configured.");
+  if (!supabaseUrl || !supabaseKey) return table === "teams" ? sampleTeams : sampleGames;
   const response = await fetch(`${supabaseUrl}/rest/v1/${table}?${query}`, { headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` } });
   if (!response.ok) throw new Error(`Supabase returned ${response.status}`);
   return response.json();
@@ -29,7 +39,10 @@ client.on(Events.InteractionCreate, async interaction => {
     if (interaction.commandName === "schedule") {
       const count = interaction.options.getInteger("count") || 5;
       const games = await readTable("games", `select=home_team,away_team,game_date,status&game_date=gte.${encodeURIComponent(new Date().toISOString())}&order=game_date.asc&limit=${count}`);
-      const rows = games.map(game => `**${game.home_team} vs ${game.away_team}**\n<t:${Math.floor(new Date(game.game_date).getTime() / 1000)}:F> · ${game.status}`).join("\n\n") || "No upcoming games are posted yet.";
+      const rows = games.map(game => {
+        const date = game.game_date ? `<t:${Math.floor(new Date(game.game_date).getTime() / 1000)}:F>` : "Date to be announced";
+        return `**${game.home_team} vs ${game.away_team}**\n${date} · ${game.status}`;
+      }).join("\n\n") || "No upcoming games are posted yet.";
       await interaction.reply({ embeds: [new EmbedBuilder().setColor(0x4388bb).setTitle("Upcoming FBBL Games").setDescription(rows)] });
     }
   } catch (error) {

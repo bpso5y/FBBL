@@ -10,7 +10,7 @@ To connect the website, create a Supabase project, run [`supabase/schema.sql`](s
 
 ## Discord bot
 
-The bot runs as a separate Node.js process. In `bot/`, copy `.env.example` to `.env` and fill in the Discord bot token, application ID, server ID, Supabase project URL, and **secret** key. Keep `.env` private. Create a Discord application and bot in the Discord Developer Portal, then invite it to your server with the `bot` and `applications.commands` scopes.
+The bot runs as a separate Node.js process. In `bot/`, copy `.env.example` to `.env` and fill in the Discord bot token and application ID. The server ID is optional: adding `DISCORD_GUILD_ID` registers commands in one server for faster testing; leaving it blank registers commands globally, which can take longer to appear. Supabase URL and **secret** key are optional until the database is ready; without them, commands show the four starter teams and two opening matchups. Keep `.env` private. Create a Discord application and bot in the Discord Developer Portal, then invite it to your server with the `bot` and `applications.commands` scopes.
 
 From the `bot/` folder:
 

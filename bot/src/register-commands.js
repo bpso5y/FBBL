@@ -9,9 +9,12 @@ const commands = [
 
 async function main() {
   const { DISCORD_TOKEN, DISCORD_CLIENT_ID, DISCORD_GUILD_ID } = process.env;
-  if (!DISCORD_TOKEN || !DISCORD_CLIENT_ID || !DISCORD_GUILD_ID) throw new Error("Set DISCORD_TOKEN, DISCORD_CLIENT_ID, and DISCORD_GUILD_ID in bot/.env first.");
+  if (!DISCORD_TOKEN || !DISCORD_CLIENT_ID) throw new Error("Set DISCORD_TOKEN and DISCORD_CLIENT_ID in bot/.env first. DISCORD_GUILD_ID is optional.");
   const rest = new REST({ version: "10" }).setToken(DISCORD_TOKEN);
-  await rest.put(Routes.applicationGuildCommands(DISCORD_CLIENT_ID, DISCORD_GUILD_ID), { body: commands });
-  console.log(`Registered ${commands.length} FBBL commands.`);
+  const route = DISCORD_GUILD_ID
+    ? Routes.applicationGuildCommands(DISCORD_CLIENT_ID, DISCORD_GUILD_ID)
+    : Routes.applicationCommands(DISCORD_CLIENT_ID);
+  await rest.put(route, { body: commands });
+  console.log(`Registered ${commands.length} FBBL commands ${DISCORD_GUILD_ID ? "for this server" : "globally"}.`);
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
