@@ -16,6 +16,7 @@ SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY", "")
 DISCORD_TOKEN = os.getenv("DISCORD_TOKEN", "")
 GUILD_ID = os.getenv("DISCORD_GUILD_ID", "")
+ROLE_SYNC_ENABLED = os.getenv("FBBL_ROLE_SYNC", "").casefold() in {"1", "true", "yes", "on"}
 LEAGUE_BLUE = 0x1478F2
 TEAM_NAMES = ("Cardinals", "Yankees", "Red Sox", "Dodgers")
 ROLE_TEAM_ALIASES = {
@@ -126,7 +127,7 @@ class LeagueStore:
 store = LeagueStore()
 intents = discord.Intents.none()
 intents.guilds = True
-intents.members = True
+intents.members = ROLE_SYNC_ENABLED
 bot = commands.Bot(command_prefix="!", intents=intents)
 
 
@@ -290,16 +291,22 @@ async def on_ready():
             synced = await bot.tree.sync()
         commands_synced = True
         print(f"Synced {len(synced)} FBBL slash commands.")
-    try:
-        roster_count = await sync_guild_rosters()
-        print(f"Synced {roster_count} members with FBBL team roles.")
-    except Exception as exc:
-        print(f"Initial team-role sync failed: {exc}")
+    if ROLE_SYNC_ENABLED:
+        try:
+            roster_count = await sync_guild_rosters()
+            print(f"Synced {roster_count} members with FBBL team roles.")
+        except Exception as exc:
+            print(f"Initial team-role sync failed: {exc}")
+    else:
+        print("Team-role sync is disabled; enable FBBL_ROLE_SYNC after enabling Server Members Intent.")
 
 
 @bot.tree.command(name="sync-rosters", description="Sync members with FBBL team roles to the website")
 async def sync_rosters_command(interaction: discord.Interaction):
     if not await reject_unless_manager(interaction):
+        return
+    if not ROLE_SYNC_ENABLED:
+        await interaction.response.send_message("Team-role sync is not enabled on the bot host yet.", ephemeral=True)
         return
     await interaction.response.defer(ephemeral=True)
     try:
