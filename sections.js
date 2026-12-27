@@ -48,12 +48,12 @@ function renderStandings(rows = []) {
   return `<div class="data-table-wrap"><table class="data-table standings-full"><thead><tr><th>RK</th><th>TEAM</th><th>W</th><th>L</th><th>PCT</th><th>GB</th><th>STREAK</th></tr></thead><tbody>${sorted.map((t, i) => { const row = byName.get(t.name); const gb = row && leader ? (((Number(leader.wins || 0) - Number(row.wins || 0)) + (Number(row.losses || 0) - Number(leader.losses || 0))) / 2).toFixed(1) : "—"; return `<tr><td>${hasResults ? i + 1 : "—"}</td><td><span class="team-cell">${mark(t.name)}${F.esc(t.name)}</span></td><td>${row ? Number(row.wins || 0) : "—"}</td><td>${row ? Number(row.losses || 0) : "—"}</td><td>${row ? pct(row.wins, row.losses) : "—"}</td><td>${gb}</td><td>${F.esc(row?.streak || "—")}</td></tr>`; }).join("")}</tbody></table></div>`;
 }
 
-async function renderPlayerDirectory(players = []) {
+async function renderPlayerDirectory(players = [], queryError = "") {
   root.innerHTML = `${pageHeader("THE ROSTER", "PLAYER DATABASE", "Search the official FBBL player directory and open a profile for verified stats.")}<div class="toolbar"><label class="filter-label" for="player-search">SEARCH</label><input class="field" id="player-search" type="search" placeholder="Player name"/><label class="filter-label" for="player-team">TEAM</label><select class="select-field" id="player-team"><option value="">All teams</option>${F.teams.map(t => `<option>${F.esc(t.name)}</option>`).join("")}</select></div><div id="player-results"></div>`;
   const search = root.querySelector("#player-search"), teamFilter = root.querySelector("#player-team");
   const draw = () => {
     const result = players.filter(p => p.display_name.toLowerCase().includes(search.value.toLowerCase()) && (!teamFilter.value || p.team_name === teamFilter.value));
-    root.querySelector("#player-results").innerHTML = result.length ? `<div class="player-directory-grid">${result.map(p => `<a class="player-directory-card" href="player.html?id=${encodeURIComponent(p.id)}"><div class="player-avatar">${p.avatar_url ? `<img src="${F.esc(p.avatar_url)}" alt=""/>` : "F"}</div><div><h2>${F.esc(p.display_name)}</h2><p>${F.esc(p.team_name || "Team TBA")} · ${F.esc(p.position || "Position TBA")}</p><span>View profile →</span></div><b>${p.overall_rating == null ? "OVR —" : `OVR ${F.esc(p.overall_rating)}`}</b></a>`).join("")}</div>` : blank(players.length ? "No players found" : "Roster announcements are pending", players.length ? "Try a different search or team filter." : "No player profiles have been entered yet. Check back when team rosters are published.");
+    root.querySelector("#player-results").innerHTML = result.length ? `<div class="player-directory-grid">${result.map(p => `<a class="player-directory-card" href="player.html?id=${encodeURIComponent(p.id)}"><div class="player-avatar">${p.avatar_url ? `<img src="${F.esc(p.avatar_url)}" alt=""/>` : "F"}</div><div><h2>${F.esc(p.display_name)}</h2><p>${F.esc(p.team_name || "Team TBA")} · ${F.esc(p.position || "Position TBA")}</p><span>View profile →</span></div><b>${p.overall_rating == null ? "OVR —" : `OVR ${F.esc(p.overall_rating)}`}</b></a>`).join("")}</div>` : blank(queryError ? "Roster data could not load" : players.length ? "No players found" : "Roster announcements are pending", queryError ? F.esc(queryError) : players.length ? "Try a different search or team filter." : "No player profiles have been entered yet. Check back when team rosters are published.");
   };
   [search, teamFilter].forEach(el => el.addEventListener("input", draw)); draw();
 }
@@ -98,8 +98,8 @@ async function start() {
     let teamRow = null, playerRows = [], gameRows = [];
     if (db) {
       const [teamResult, playersResult, gamesResult] = await Promise.all([
-        db.from("teams").select("name,wins,losses,roster_size,logo_url,color,streak,manager_name").eq("name", item.name).maybeSingle(),
-        db.from("players").select("id,display_name,position,jersey_number,avatar_url,overall_rating,batting_avg,home_runs,rbi").eq("team_name", item.name).order("display_name"),
+        db.from("teams").select("*").eq("name", item.name).maybeSingle(),
+        db.from("players").select("*").eq("team_name", item.name).order("display_name"),
         db.from("games").select("home_team,away_team,game_date,series,series_number,game_number,status,home_score,away_score").or(`home_team.eq.${item.name},away_team.eq.${item.name}`).order("series_number")
       ]);
       if (!teamResult.error) teamRow = teamResult.data;
@@ -128,9 +128,10 @@ async function start() {
       root.innerHTML = `${pageHeader("GAME CENTER", "SCORES", "Official game results and live score updates from the FBBL season.")}${finals.length ? `<div class="scores-page-list">${finals.map(gameLine).join("")}</div>` : blank("No scores posted yet", "The league schedule is set. Completed games and live scores will appear here.")}<p class="schedule-hint">See all 20 scheduled games on the <a class="text-link" href="schedule.html">full schedule →</a></p>`;
     }
   } else if (page === "players") {
-    let players = [];
-    if (db) { const result = await db.from("players").select("id,display_name,team_name,position,jersey_number,avatar_url,overall_rating").order("display_name"); if (!result.error) players = result.data || []; }
-    await renderPlayerDirectory(players);
+    let players = [], queryError = "";
+    if (db) { const result = await db.from("players").select("*").order("display_name"); if (!result.error) players = result.data || []; else queryError = result.error.message; }
+    else queryError = "The site is not connected to Supabase. Check config.js.";
+    await renderPlayerDirectory(players, queryError);
   } else if (page === "player") {
     const id = new URLSearchParams(location.search).get("id");
     let player = null;
