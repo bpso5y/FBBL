@@ -18,6 +18,12 @@ DISCORD_TOKEN = os.getenv("DISCORD_TOKEN", "")
 GUILD_ID = os.getenv("DISCORD_GUILD_ID", "")
 LEAGUE_BLUE = 0x1478F2
 TEAM_NAMES = ("Cardinals", "Yankees", "Red Sox", "Dodgers")
+ROLE_TEAM_ALIASES = {
+    "stlouiscardinals": "Cardinals", "cardinals": "Cardinals",
+    "newyorkyankees": "Yankees", "yankees": "Yankees",
+    "bostonredsox": "Red Sox", "redsox": "Red Sox",
+    "losangelesdodgers": "Dodgers", "dodgers": "Dodgers",
+}
 
 PLAYER_SELECT = (
     "id,display_name,team_name,games_played,at_bats,hits,home_runs,rbi,runs,walks,"
@@ -77,6 +83,31 @@ class LeagueStore:
         rows = await self.request("GET", "players", params={"select": PLAYER_SELECT, "id": f"eq.{player_id}", "limit": "1"})
         return rows[0] if rows else None
 
+    async def roster_players(self):
+        return await self.request("GET", "players", params={
+            "select": "id,display_name,team_name,discord_user_id", "limit": "500"
+        })
+
+    async def upsert_roster_member(self, discord_user_id: int, display_name: str, team_name: str):
+        user_id = str(discord_user_id)
+        payload = {"discord_user_id": user_id, "display_name": display_name, "team_name": team_name}
+        players = await self.roster_players()
+        linked = next((p for p in players if p.get("discord_user_id") == user_id), None)
+        if linked:
+            rows = await self.request("PATCH", "players", params={"id": f"eq.{linked['id']}"},
+                                      payload=payload, prefer="return=representation")
+        else:
+            matches = [p for p in players if not p.get("discord_user_id")
+                       and (p.get("display_name") or "").casefold() == display_name.casefold()
+                       and (p.get("team_name") or "").casefold() == team_name.casefold()]
+            if len(matches) == 1:
+                rows = await self.request("PATCH", "players", params={"id": f"eq.{matches[0]['id']}"},
+                                          payload=payload, prefer="return=representation")
+            else:
+                rows = await self.request("POST", "players", params={"on_conflict": "discord_user_id"},
+                                          payload=payload, prefer="resolution=merge-duplicates,return=representation")
+        return rows[0] if rows else None
+
     async def update_player(self, player_id: str, values: dict):
         rows = await self.request("PATCH", "players", params={"id": f"eq.{player_id}"},
                                   payload=values, prefer="return=representation")
@@ -95,6 +126,7 @@ class LeagueStore:
 store = LeagueStore()
 intents = discord.Intents.none()
 intents.guilds = True
+intents.members = True
 bot = commands.Bot(command_prefix="!", intents=intents)
 
 
@@ -196,7 +228,53 @@ async def reject_unless_manager(interaction: discord.Interaction) -> bool:
     return False
 
 
+def team_for_member(member: discord.Member) -> Optional[str]:
+    teams = {
+        ROLE_TEAM_ALIASES[normalized]
+        for role in member.roles
+        if (normalized := "".join(character for character in role.name.casefold() if character.isalnum()))
+        in ROLE_TEAM_ALIASES
+    }
+    return next(iter(teams)) if len(teams) == 1 else None
+
+
+async def sync_roster_member(member: discord.Member) -> bool:
+    team_name = team_for_member(member)
+    if not team_name:
+        return False
+    row = await store.upsert_roster_member(member.id, member.display_name, team_name)
+    if not row:
+        raise RuntimeError(f"Roster sync did not save {member.display_name}.")
+    return True
+
+
+async def sync_guild_rosters() -> int:
+    synced = 0
+    for guild in bot.guilds:
+        async for member in guild.fetch_members(limit=None):
+            if team_for_member(member):
+                await sync_roster_member(member)
+                synced += 1
+    return synced
+
+
 commands_synced = False
+
+
+@bot.event
+async def on_member_join(member: discord.Member):
+    try:
+        await sync_roster_member(member)
+    except Exception as exc:
+        print(f"Roster sync failed for member {member.id}: {exc}")
+
+
+@bot.event
+async def on_member_update(before: discord.Member, after: discord.Member):
+    try:
+        await sync_roster_member(after)
+    except Exception as exc:
+        print(f"Roster sync failed for member {after.id}: {exc}")
 
 
 @bot.event
@@ -212,6 +290,23 @@ async def on_ready():
             synced = await bot.tree.sync()
         commands_synced = True
         print(f"Synced {len(synced)} FBBL slash commands.")
+    try:
+        roster_count = await sync_guild_rosters()
+        print(f"Synced {roster_count} members with FBBL team roles.")
+    except Exception as exc:
+        print(f"Initial team-role sync failed: {exc}")
+
+
+@bot.tree.command(name="sync-rosters", description="Sync members with FBBL team roles to the website")
+async def sync_rosters_command(interaction: discord.Interaction):
+    if not await reject_unless_manager(interaction):
+        return
+    await interaction.response.defer(ephemeral=True)
+    try:
+        synced = await sync_guild_rosters()
+        await interaction.followup.send(f"Synced **{synced}** players from FBBL team roles to the website.", ephemeral=True)
+    except Exception as exc:
+        await interaction.followup.send(f"Could not sync team roles: {exc}", ephemeral=True)
 
 
 @bot.tree.command(name="fbbl", description="About the Fortnite Baller Baseball League")
