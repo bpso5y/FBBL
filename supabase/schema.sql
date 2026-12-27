@@ -34,6 +34,7 @@ create unique index if not exists games_series_game_unique on public.games(serie
 create table if not exists public.players (
   id uuid primary key default gen_random_uuid(),
   display_name text not null,
+  discord_user_id text unique,
   team_name text references public.teams(name) on update cascade on delete set null,
   position text,
   jersey_number integer,
@@ -60,6 +61,8 @@ create table if not exists public.players (
   putouts integer,
   created_at timestamptz not null default now()
 );
+alter table public.players add column if not exists discord_user_id text;
+create unique index if not exists players_discord_user_id_unique on public.players(discord_user_id);
 alter table public.players add column if not exists team_name text references public.teams(name) on update cascade on delete set null;
 alter table public.players add column if not exists position text;
 alter table public.players add column if not exists jersey_number integer;
