@@ -286,7 +286,7 @@ async def editstats(interaction: discord.Interaction, player: str, gp: Optional[
     if not values:
         await interaction.response.send_message("Enter at least one stat to change.", ephemeral=True)
         return
-    if any(float(value) < 0 for value in values.values()) or ("hits" in values and "at_bats" in values and values["hits"] > values["at_bats"]):
+    if any(float(value) < 0 for value in values.values()):
         await interaction.response.send_message("Values must be zero or higher, and hits cannot exceed at bats.", ephemeral=True)
         return
     try:
@@ -295,6 +295,9 @@ async def editstats(interaction: discord.Interaction, player: str, gp: Optional[
             await interaction.response.send_message("Player not found. Choose a player from the autocomplete list.", ephemeral=True)
             return
         combined = {**row, **values}
+        if int(combined.get("hits") or 0) > int(combined.get("at_bats") or 0):
+            await interaction.response.send_message("Hits cannot exceed at bats.", ephemeral=True)
+            return
         values.update(calculate_rates(combined))
         updated = await store.update_player(row["id"], values)
         if not updated:
