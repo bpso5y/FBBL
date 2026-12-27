@@ -24,7 +24,7 @@
   const nav = [
     ["Home", "index.html"], ["News", "news.html"], ["Scores", "scores.html"], ["Schedule", "schedule.html"],
     ["Standings", "standings.html"], ["Teams", "teams.html"], ["Players", "players.html"],
-    ["Statistics", "stats.html"], ["Awards", "awards.html"]
+    ["Statistics", "stats.html"], ["Awards", "awards.html"], ["History", "history.html"]
   ];
   const file = location.pathname.split("/").pop() || "index.html";
   const logoOverrides = new Map(), colorOverrides = new Map();
@@ -58,3 +58,4 @@
     formatDate: value => value ? new Date(value).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "TEAM-ARRANGED TIME"
   };
 })();
+
