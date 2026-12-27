@@ -18,7 +18,7 @@ Before step 3, the site still shows the supplied four teams and schedule with cl
 
 ## Discord bot
 
-The bot is a separate Node.js service in `bot/`. Copy `bot/.env.example` to `bot/.env`, fill in the Discord bot token and application ID, and optionally set the Supabase URL and secret key. Keep `.env` private. From `bot/`, run `npm install`, `npm run register`, then `npm start`. Vercel serves the website; host the bot on an always-on Node service.
+The bot is a separate Python `discord.py` service in `bot/`. It connects to the same Supabase PostgreSQL data as the site. Read `bot/README.md` for setup and commands. The bot needs a Discord token and a Supabase server-side secret key in private environment variables. Never add those secrets to the public website config or commit them. Host the bot on an always-on Python service; Vercel serves the website but does not keep this bot running continuously.
 
 ## Deploy
 
