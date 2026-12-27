@@ -24,7 +24,7 @@ function renderStandings(teams) {
   document.querySelector("#standings-body").innerHTML = teams.map((team, index) => {
     const wins = Number(team.wins || 0), losses = Number(team.losses || 0);
     const initials = teamInitials(team.name);
-    return `<div class="standing-row"><span class="rank">${team.rank || index + 1}</span><span class="team-name"><i class="team-badge" style="background:${teamColor(team.name, team.color)}">${escapeHtml(initials)}</i> ${escapeHtml(team.name)}</span><b>${wins}–${losses}</b></div>`;
+    return `<div class="standing-row"><span class="rank">${team.rank || index + 1}</span><span class="team-name">${teamBadgeMarkup(team.name, initials)} ${escapeHtml(team.name)}</span><b>${wins}–${losses}</b></div>`;
   }).join("");
 }
 
@@ -32,7 +32,7 @@ function renderGames(games) {
   document.querySelector("#games-list").innerHTML = games.map((game, index) => {
     const date = game.game_date ? new Date(game.game_date).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "DATE TO BE ANNOUNCED";
     const home = game.home_team || "Home team", away = game.away_team || "Away team";
-    return `<article class="game-card"><div class="game-meta"><span>GAME ${String(game.game_number || index + 1).padStart(2, "0")}</span><span>${escapeHtml(date.toUpperCase())}</span></div><div class="matchup"><div class="match-team"><i class="team-badge" style="background:${teamColor(home, game.home_color)}">${escapeHtml(teamInitials(home))}</i><strong>${escapeHtml(home)}</strong></div><span class="versus">VS</span><div class="match-team"><i class="team-badge" style="background:${teamColor(away, game.away_color)}">${escapeHtml(teamInitials(away))}</i><strong>${escapeHtml(away)}</strong></div></div><div class="game-footer"><span>${escapeHtml(game.series || "OPENING SERIES")}</span><span class="upcoming"><i></i> ${escapeHtml((game.status || "UPCOMING").toUpperCase())}</span></div></article>`;
+    return `<article class="game-card"><div class="game-meta"><span>GAME ${String(game.game_number || index + 1).padStart(2, "0")}</span><span>${escapeHtml(date.toUpperCase())}</span></div><div class="matchup"><div class="match-team">${teamBadgeMarkup(home, teamInitials(home))}<strong>${escapeHtml(home)}</strong></div><span class="versus">VS</span><div class="match-team">${teamBadgeMarkup(away, teamInitials(away))}<strong>${escapeHtml(away)}</strong></div></div><div class="game-footer"><span>${escapeHtml(game.series || "OPENING SERIES")}</span><span class="upcoming"><i></i> ${escapeHtml((game.status || "UPCOMING").toUpperCase())}</span></div></article>`;
   }).join("");
 }
 
@@ -43,6 +43,12 @@ function teamInitials(name) {
 function teamColor(name, color) {
   const colors = { Cardinals: "#c41e3a", Yankees: "#173e7a", "Red Sox": "#bd3039", Dodgers: "#005a9c" };
   return safeColor(color || colors[name]);
+}
+
+function teamBadgeMarkup(name, initials) {
+  const logos = { Cardinals: "team-cardinals.png", Yankees: "team-yankees.png", "Red Sox": "team-red-sox.png", Dodgers: "team-dodgers.png" };
+  const logo = logos[name];
+  return logo ? `<img class="team-badge-img" src="assets/${logo}" alt="" />` : `<i class="team-badge" style="background:${teamColor(name)}">${escapeHtml(initials)}</i>`;
 }
 
 function escapeHtml(value) {
