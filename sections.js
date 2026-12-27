@@ -148,16 +148,14 @@ async function start() {
   } else if (page === "awards") {
     let awards = [];
     if (db) { const result = await db.from("awards").select("title,season,recipient,team_name,details,awarded_at").order("awarded_at", { ascending: false }); if (!result.error) awards = result.data || []; }
-    const categories = [
-      ["MVP", "National League"], ["MVP", "American League"], ["Cy Young", "National League"], ["ROTY", "League-wide"],
-      ["PM of the Year", "League-wide"], ["Batting Title (Sifi Award)", "National League"],
-      ...[1, 2, 3].flatMap(n => [[`Silver Slugger ${n}`, "National League"], [`Silver Slugger ${n}`, "American League"]]),
-      ["Platinum Glove", "National League"],
-      ...["National League", "American League"].flatMap(league => ["RF", "LF", "P"].map(position => [`Gold Glove · ${league} · ${position}`, league])),
-      ["FBBL Best Duo", "League-wide"], ["LMVP", "League-wide"]
+    const awardGroups = [
+      { title: "Major Awards", categories: [["MVP", "National League"], ["MVP", "American League"], ["Cy Young", "National League"], ["Cy Young", "American League"], ["ROTY", "League-wide"]] },
+      { title: "Management & Batting", categories: [["PM of the Year", "League-wide"], ["Batting Title (Sifi Award)", "National League"], ...[1, 2, 3].flatMap(n => [[`Silver Slugger ${n}`, "National League"], [`Silver Slugger ${n}`, "American League"]])] },
+      { title: "Fielding", categories: [["Platinum Glove", "National League"], ...["National League", "American League"].flatMap(league => ["RF", "LF", "P"].map(position => [`Gold Glove · ${league} · ${position}`, league]))] },
+      { title: "Special Recognition", categories: [["FBBL Best Duo", "League-wide"], ["LMVP", "League-wide"]] }
     ];
     const seasonAwards = awards.filter(a => String(a.season).replace(/^0+/, "") === "1");
-    root.innerHTML = `${pageHeader("RECOGNITION · SEASON 1", "FBBL AWARDS", "Season 1 award categories. Winners will appear as the league announces them.")}<div class="awards-grid">${categories.map(([title, league]) => { const recordTitle = league === "League-wide" ? title : `${title} — ${league}`; const winner = seasonAwards.find(a => a.title.toLowerCase() === recordTitle.toLowerCase()); return `<article class="award-card"><span>SEASON 1 · ${F.esc(league.toUpperCase())}</span><h2>${F.esc(title)}</h2><b>${winner ? F.esc(winner.recipient) : "Winner to be announced"}</b>${winner ? `<p>${F.esc(winner.team_name || "")} ${F.esc(winner.details || "")}</p>` : ""}</article>`; }).join("")}</div><p class="schedule-hint">Past season winners are collected in <a class="text-link" href="history.html">League History →</a></p>`;
+    root.innerHTML = `${pageHeader("RECOGNITION · SEASON 1", "FBBL AWARDS", "Season 1 award categories. Winners will appear as the league announces them.")}<div class="award-groups">${awardGroups.map(group => `<section class="award-group"><header class="award-group-heading"><h2>${F.esc(group.title)}</h2><span>${group.categories.length} awards</span></header><div class="awards-grid">${group.categories.map(([title, league]) => { const recordTitle = league === "League-wide" ? title : `${title} — ${league}`; const winner = seasonAwards.find(a => a.title.toLowerCase() === recordTitle.toLowerCase()); return `<article class="award-card"><span>${F.esc(league.toUpperCase())}</span><h3>${F.esc(title)}</h3><b>${winner ? F.esc(winner.recipient) : "Winner to be announced"}</b>${winner ? `<p>${F.esc(winner.team_name || "")} ${F.esc(winner.details || "")}</p>` : ""}</article>`; }).join("")}</div></section>`).join("")}</div><p class="schedule-hint">Past season winners are collected in <a class="text-link" href="history.html">League History →</a></p>`;
   } else if (page === "history") {
     let awards = [], games = [];
     if (db) {
