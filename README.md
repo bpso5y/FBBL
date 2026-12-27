@@ -1,27 +1,25 @@
-# FBBL — Fortnite Baseball League
+# FBBL — Fortnite Baller Baseball League
 
-A static league website for Vercel, a Supabase database for standings and games, and a Discord bot with `/standings`, `/schedule`, and `/fbbl` commands.
+FBBL is a responsive league website with a public dashboard, team and player pages, schedule, scores, standings, stats, news, awards, and a Supabase-backed administrator dashboard.
 
 ## Website
 
-The site is plain HTML, CSS, and JavaScript. Import this repository into Vercel and deploy from the repository root. It shows starter teams and upcoming matchups until Supabase is connected.
+The site is static HTML, CSS, and JavaScript and deploys from the repository root on Vercel. The four confirmed clubs are Cardinals, Yankees, Red Sox, and Dodgers. The 20-game, 10-series rotation supplied by the league is included in the site and the database seed. There are no fixed game dates; teams arrange their own playing time.
 
-To connect the website, create a Supabase project, run [`supabase/schema.sql`](supabase/schema.sql) in its SQL Editor, then set `SUPABASE_URL` and the project's **publishable** key in the first lines of `app.js`. The browser key is public and only gets the read access allowed by the database policies; never use the secret key there. The sample database currently exposes read-only team and game data.
+## Connect Supabase
+
+1. Create a Supabase project.
+2. Open **SQL Editor**, paste `supabase/schema.sql`, and run it. This creates the league tables, applies public-read/admin-write policies, seeds the four teams and the 20 scheduled games, and updates team wins and losses when a game is marked final.
+3. In Supabase **Project Settings → API**, copy the Project URL and publishable key. Put them in `config.js` as `supabaseUrl` and `supabasePublishableKey`. The publishable key is meant for the browser; never use a secret/service-role key in this file.
+4. Create the admin account in **Authentication → Users**. Copy that user's UUID and run `insert into public.admins (user_id) values ('USER-UUID');` in SQL Editor. Only users listed in `public.admins` can write through the dashboard.
+5. Visit `/admin.html` and sign in. Admin edits to teams, rosters, player stats, scores, schedule, news, awards, and uploaded images appear on the public pages.
+
+Before step 3, the site still shows the supplied four teams and schedule with clear empty states for scores, players, standings results, news, and awards.
 
 ## Discord bot
 
-The bot runs as a separate Node.js process. In `bot/`, copy `.env.example` to `.env` and fill in the Discord bot token and application ID. The server ID is optional: adding `DISCORD_GUILD_ID` registers commands in one server for faster testing; leaving it blank registers commands globally, which can take longer to appear. Supabase URL and **secret** key are optional until the database is ready; without them, commands show the four starter teams and two opening matchups. Keep `.env` private. Create a Discord application and bot in the Discord Developer Portal, then invite it to your server with the `bot` and `applications.commands` scopes.
+The bot is a separate Node.js service in `bot/`. Copy `bot/.env.example` to `bot/.env`, fill in the Discord bot token and application ID, and optionally set the Supabase URL and secret key. Keep `.env` private. From `bot/`, run `npm install`, `npm run register`, then `npm start`. Vercel serves the website; host the bot on an always-on Node service.
 
-From the `bot/` folder:
+## Deploy
 
-```sh
-npm install
-npm run register
-npm start
-```
-
-The Supabase secret key is only used by the bot process and must never be added to the website or committed to GitHub. Keep the bot on an always-on Node host; Vercel hosts the static website.
-
-## Customize
-
-Replace the sample team names and Discord invite link in `index.html`, then add actual team and game data in Supabase. The Discord invite URL is currently a placeholder.
+Push changes to GitHub `main`. The connected Vercel project deploys the site automatically. If it is not connected, import the FBBL GitHub repository in Vercel and deploy the repository root.

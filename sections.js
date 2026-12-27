@@ -1,0 +1,152 @@
+const F = window.FBBL;
+const root = document.querySelector("#page-content");
+const page = document.querySelector("main[data-page]")?.dataset.page;
+const blank = (title, detail) => `<div class="empty-state"><span class="empty-mark">—</span><h2>${title}</h2><p>${detail}</p></div>`;
+const intro = (eyebrow, title, detail = "") => `<div class="page-intro"><div><p class="eyebrow">${eyebrow}</p><h1 class="section-page-title">${title}</h1>${detail ? `<p>${detail}</p>` : ""}</div></div>`;
+const mark = name => { const item = F.team(name); return item ? `<img src="${F.logo(item.name)}" alt="${F.esc(item.name)} logo" />` : ""; };
+const pct = (w, l) => F.pct(w, l);
+const gameLine = game => `<div class="game-line"><div class="game-line-date"><b>${F.esc(F.formatDate(game.game_date))}</b><small>${F.esc(game.series || "FBBL")}</small></div><div class="game-side">${mark(game.away_team)}<b>${F.esc(game.away_team)}</b><span>${game.away_score ?? "—"}</span></div><div class="game-vs">${game.status === "final" ? "FINAL" : game.status === "live" ? "LIVE" : "AT"}</div><div class="game-side">${mark(game.home_team)}<b>${F.esc(game.home_team)}</b><span>${game.home_score ?? "—"}</span></div><span class="status-pill ${F.esc(game.status || "upcoming")}">${F.esc(game.status || "upcoming")}</span></div>`;
+
+function pageHeader(label, title, summary) { return intro(label, title, summary); }
+function renderTeams(rows = []) {
+  const byName = new Map(rows.map(row => [row.name, row]));
+  return `<div class="directory-grid">${F.teams.map(team => {
+    const row = byName.get(team.name);
+    const record = row ? `${Number(row.wins || 0)}–${Number(row.losses || 0)} record` : "Record pending";
+    const count = row?.roster_size ?? "Roster pending";
+    return `<article class="directory-card" style="border-left:3px solid ${F.color(team.name)}"><img src="${F.logo(team.name)}" alt="${F.esc(team.name)} logo"/><div><h2>${F.esc(team.name)}</h2><p>${record} · ${count === "Roster pending" ? count : `${count} players`}</p><a class="text-link" href="team.html?team=${encodeURIComponent(team.name)}">Team profile →</a></div></article>`;
+  }).join("")}</div>`;
+}
+
+async function renderSchedule(games, filtered = false) {
+  root.innerHTML = `${pageHeader("THE FIXTURE", "SCHEDULE", "Each series is a two-game set. Teams arrange when they play; no dates or start times are fixed.")}<div class="toolbar"><label class="filter-label" for="schedule-team">TEAM</label><select class="select-field" id="schedule-team"><option value="">All teams</option>${F.teams.map(t => `<option>${F.esc(t.name)}</option>`).join("")}</select><label class="filter-label" for="schedule-series">SERIES</label><select class="select-field" id="schedule-series"><option value="">All series</option>${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}">Series ${i + 1}</option>`).join("")}</select><label class="filter-label" for="schedule-status">STATUS</label><select class="select-field" id="schedule-status"><option value="">All games</option><option value="upcoming">Upcoming</option><option value="final">Final</option><option value="live">Live</option></select></div><div id="schedule-rows" class="schedule-list"></div>`;
+  const teamInput = root.querySelector("#schedule-team"), seriesInput = root.querySelector("#schedule-series"), statusInput = root.querySelector("#schedule-status");
+  const draw = () => {
+    const selectedTeam = teamInput.value, selectedSeries = seriesInput.value, selectedStatus = statusInput.value;
+    const visible = games.filter(g => (!selectedTeam || g.home_team === selectedTeam || g.away_team === selectedTeam) && (!selectedSeries || String(g.series_number) === selectedSeries) && (!selectedStatus || g.status === selectedStatus));
+    const groups = new Map();
+    visible.forEach(g => { const key = g.series_number || g.series || "Schedule"; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(g); });
+    root.querySelector("#schedule-rows").innerHTML = visible.length ? [...groups.entries()].map(([key, rows]) => `<section class="series-block"><header><span class="eyebrow">${F.esc(rows[0].series || `Series ${key}`)}</span><span>${rows.length} game${rows.length === 1 ? "" : "s"}</span></header>${rows.map(gameLine).join("")}</section>`).join("") : blank("No games match those filters", "Clear a filter to see the full league schedule.");
+  };
+  [teamInput, seriesInput, statusInput].forEach(el => el.addEventListener("input", draw));
+  draw();
+}
+
+function renderStandings(rows = []) {
+  const byName = new Map(rows.map(row => [row.name, row]));
+  const records = [...byName.values()];
+  const hasResults = records.some(row => Number(row.wins || 0) + Number(row.losses || 0) > 0);
+  const sorted = F.teams.slice().sort((a, b) => {
+    const left = byName.get(a.name), right = byName.get(b.name);
+    if (!hasResults) return 0;
+    const leftPct = Number(left?.wins || 0) / Math.max(1, Number(left?.wins || 0) + Number(left?.losses || 0));
+    const rightPct = Number(right?.wins || 0) / Math.max(1, Number(right?.wins || 0) + Number(right?.losses || 0));
+    return rightPct - leftPct || Number(right?.wins || 0) - Number(left?.wins || 0) || Number(left?.rank ?? 99) - Number(right?.rank ?? 99);
+  });
+  const leader = hasResults ? byName.get(sorted[0]?.name) : null;
+  return `<div class="data-table-wrap"><table class="data-table standings-full"><thead><tr><th>RK</th><th>TEAM</th><th>W</th><th>L</th><th>PCT</th><th>GB</th><th>STREAK</th></tr></thead><tbody>${sorted.map((t, i) => { const row = byName.get(t.name); const gb = row && leader ? (((Number(leader.wins || 0) - Number(row.wins || 0)) + (Number(row.losses || 0) - Number(leader.losses || 0))) / 2).toFixed(1) : "—"; return `<tr><td>${hasResults ? i + 1 : "—"}</td><td><span class="team-cell">${mark(t.name)}${F.esc(t.name)}</span></td><td>${row ? Number(row.wins || 0) : "—"}</td><td>${row ? Number(row.losses || 0) : "—"}</td><td>${row ? pct(row.wins, row.losses) : "—"}</td><td>${gb}</td><td>${F.esc(row?.streak || "—")}</td></tr>`; }).join("")}</tbody></table></div>`;
+}
+
+async function renderPlayerDirectory(players = []) {
+  root.innerHTML = `${pageHeader("THE ROSTER", "PLAYER DATABASE", "Search the official FBBL player directory and open a profile for verified stats.")}<div class="toolbar"><label class="filter-label" for="player-search">SEARCH</label><input class="field" id="player-search" type="search" placeholder="Player name"/><label class="filter-label" for="player-team">TEAM</label><select class="select-field" id="player-team"><option value="">All teams</option>${F.teams.map(t => `<option>${F.esc(t.name)}</option>`).join("")}</select></div><div id="player-results"></div>`;
+  const search = root.querySelector("#player-search"), teamFilter = root.querySelector("#player-team");
+  const draw = () => {
+    const result = players.filter(p => p.display_name.toLowerCase().includes(search.value.toLowerCase()) && (!teamFilter.value || p.team_name === teamFilter.value));
+    root.querySelector("#player-results").innerHTML = result.length ? `<div class="player-directory-grid">${result.map(p => `<a class="player-directory-card" href="player.html?id=${encodeURIComponent(p.id)}"><div class="player-avatar">${p.avatar_url ? `<img src="${F.esc(p.avatar_url)}" alt=""/>` : "F"}</div><div><h2>${F.esc(p.display_name)}</h2><p>${F.esc(p.team_name || "Team TBA")} · ${F.esc(p.position || "Position TBA")}</p><span>View profile →</span></div><b>${p.jersey_number == null ? "—" : `#${F.esc(p.jersey_number)}`}</b></a>`).join("")}</div>` : blank(players.length ? "No players found" : "Roster announcements are pending", players.length ? "Try a different search or team filter." : "No player profiles have been entered yet. Check back when team rosters are published.");
+  };
+  [search, teamFilter].forEach(el => el.addEventListener("input", draw)); draw();
+}
+
+const statFields = [["Batting average", "batting_avg"], ["Home runs", "home_runs"], ["RBIs", "rbi"], ["Hits", "hits"], ["Runs", "runs"], ["Stolen bases", "stolen_bases"], ["On-base percentage", "on_base_pct"], ["Slugging percentage", "slugging_pct"], ["Pitcher wins", "pitcher_wins"], ["ERA", "era"], ["Strikeouts", "strikeouts"]];
+function renderStatLeaderboards(players) {
+  root.innerHTML = `${pageHeader("THE NUMBERS", "STATISTICS CENTER", "Leaderboards use player statistics entered by the league. No sample stats are shown.")}<div class="subnav stat-tabs">${statFields.map(([label, field], i) => `<a href="#${field}" data-stat="${field}" ${i === 0 ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</div><div class="toolbar"><label class="filter-label" for="leader-team">TEAM</label><select class="select-field" id="leader-team"><option value="">All teams</option>${F.teams.map(t => `<option>${F.esc(t.name)}</option>`).join("")}</select><button id="leader-sort" class="button button-ghost" type="button">Sort: highest first ↓</button></div><div id="leaderboard"></div>`;
+  const tabs = [...root.querySelectorAll("[data-stat]")];
+  const teamFilter = root.querySelector("#leader-team");
+  let descending = true, activeField = statFields[0][1];
+  const draw = field => {
+    activeField = field;
+    tabs.forEach(t => t.toggleAttribute("aria-current", t.dataset.stat === field));
+    const label = statFields.find(row => row[1] === field)[0];
+    const ranked = players.filter(p => p[field] !== null && p[field] !== undefined && p[field] !== "" && (!teamFilter.value || p.team_name === teamFilter.value)).sort((a, b) => descending ? Number(field === "era" ? a[field] - b[field] : b[field] - a[field]) : Number(field === "era" ? b[field] - a[field] : a[field] - b[field]));
+    root.querySelector("#leader-sort").textContent = `Sort: ${descending ? "highest" : "lowest"} first ${descending ? "↓" : "↑"}`;
+    root.querySelector("#leaderboard").innerHTML = ranked.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>RK</th><th>PLAYER</th><th>TEAM</th><th>${F.esc(label.toUpperCase())} ↕</th><th>PROFILE</th></tr></thead><tbody>${ranked.map((p, i) => `<tr><td>${i + 1}</td><td>${F.esc(p.display_name)}</td><td>${F.esc(p.team_name || "—")}</td><td>${F.esc(p[field])}</td><td><a class="text-link" href="player.html?id=${encodeURIComponent(p.id)}">Open →</a></td></tr>`).join("")}</tbody></table></div>` : blank(`${F.esc(label)} leaderboard is empty`, "Verified league statistics will appear here when player stats are entered.");
+  };
+  tabs.forEach(tab => tab.addEventListener("click", event => { event.preventDefault(); descending = true; draw(tab.dataset.stat); }));
+  teamFilter.addEventListener("input", () => draw(activeField));
+  root.querySelector("#leader-sort").addEventListener("click", () => { descending = !descending; draw(activeField); });
+  draw(statFields[0][1]);
+}
+
+async function start() {
+  if (!root) return;
+  const db = F.client();
+  if (db) {
+    const logoRows = await db.from("teams").select("name,logo_url,color");
+    if (!logoRows.error) F.setTeamLogos(logoRows.data);
+  }
+  if (page === "teams") {
+    let rows = [];
+    if (db) { const result = await db.from("teams").select("name,wins,losses,roster_size,logo_url,color"); if (!result.error) { rows = result.data || []; F.setTeamLogos(rows); } }
+    root.innerHTML = `${pageHeader("THE CLUBS", "TEAM DIRECTORY", "The four FBBL teams. Rosters, records and club stats will fill in as the league posts them.")}${renderTeams(rows)}`;
+  } else if (page === "team") {
+    const name = new URLSearchParams(location.search).get("team") || "Cardinals";
+    const item = F.team(name);
+    if (!item) { root.innerHTML = `${pageHeader("TEAM PROFILE", "TEAM NOT FOUND")}<a class="text-link" href="teams.html">Back to teams →</a>`; return; }
+    let teamRow = null, playerRows = [], gameRows = [];
+    if (db) {
+      const [teamResult, playersResult, gamesResult] = await Promise.all([
+        db.from("teams").select("name,wins,losses,roster_size,logo_url,color,streak").eq("name", item.name).maybeSingle(),
+        db.from("players").select("id,display_name,position,jersey_number,avatar_url,batting_avg,home_runs,rbi").eq("team_name", item.name).order("display_name"),
+        db.from("games").select("home_team,away_team,game_date,series,series_number,game_number,status,home_score,away_score").or(`home_team.eq.${item.name},away_team.eq.${item.name}`).order("series_number")
+      ]);
+      if (!teamResult.error) teamRow = teamResult.data;
+      if (!playersResult.error) playerRows = playersResult.data || [];
+      if (!gamesResult.error) gameRows = gamesResult.data || [];
+      if (teamRow) F.setTeamLogos([teamRow]);
+    }
+    const record = teamRow ? `${Number(teamRow.wins || 0)}–${Number(teamRow.losses || 0)}` : "—";
+    const leader = playerRows.filter(p => p.batting_avg != null).sort((a, b) => Number(b.batting_avg) - Number(a.batting_avg))[0];
+    const leaders = [
+      ["AVG", playerRows.filter(p => p.batting_avg != null).sort((a, b) => Number(b.batting_avg) - Number(a.batting_avg))[0], "batting_avg"],
+      ["HOME RUNS", playerRows.filter(p => p.home_runs != null).sort((a, b) => Number(b.home_runs) - Number(a.home_runs))[0], "home_runs"],
+      ["RBIs", playerRows.filter(p => p.rbi != null).sort((a, b) => Number(b.rbi) - Number(a.rbi))[0], "rbi"]
+    ];
+    root.innerHTML = `${pageHeader("CLUB PROFILE", item.name, "Official team page · Fortnite Baller Baseball League")}<section class="profile-hero" style="border-left:4px solid ${F.color(item.name)}"><img src="${F.logo(item.name)}" alt="${item.name} logo"/><div><h1>${F.esc(item.name)}</h1><p>Season 01 · ${teamRow ? "Official team profile" : "Roster and record pending"}</p></div></section><div class="stats-grid team-profile-stats"><div class="stat-tile"><span>RECORD</span><b>${record}</b></div><div class="stat-tile"><span>ROSTER</span><b>${teamRow?.roster_size ?? (playerRows.length || "—")}</b></div><div class="stat-tile"><span>STREAK</span><b>${F.esc(teamRow?.streak || "—")}</b></div><div class="stat-tile"><span>SEASON</span><b>01</b></div></div><div class="profile-columns"><section><h2 class="section-page-title">ROSTER</h2><div id="team-roster">${playerRows.length ? `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>PLAYER</th><th>POSITION</th><th>#</th></tr></thead><tbody>${playerRows.map(p => `<tr><td><a href="player.html?id=${encodeURIComponent(p.id)}">${F.esc(p.display_name)}</a></td><td>${F.esc(p.position || "—")}</td><td>${p.jersey_number ?? "—"}</td></tr>`).join("")}</tbody></table></div>` : blank("Roster pending", "No official players have been added for this team.")}</div></section><section><h2 class="section-page-title">TEAM LEADERS</h2><div class="team-leaders">${leaders.map(([label, player, key]) => `<div><span>${label}</span><b>${player ? `<a href="player.html?id=${encodeURIComponent(player.id)}">${F.esc(player.display_name)}</a>` : "—"}</b><strong>${player ? F.esc(player[key]) : "No stats"}</strong></div>`).join("")}</div><h2 class="section-page-title recent-games-title">RECENT & UPCOMING GAMES</h2><div id="team-games">${gameRows.length ? gameRows.map(gameLine).join("") : blank("No games available", "The team schedule will appear here.")}</div></section></div>`;
+  } else if (page === "standings") {
+    let rows = [];
+    if (db) { const result = await db.from("teams").select("name,wins,losses,streak,rank").order("rank"); if (!result.error) rows = result.data || []; }
+    root.innerHTML = `${pageHeader("SEASON 01", "LEAGUE STANDINGS", "Records, percentage and streaks update as official results are recorded.")}${renderStandings(rows)}`;
+  } else if (page === "schedule" || page === "scores") {
+    let games = F.schedule;
+    if (db) { const result = await db.from("games").select("home_team,away_team,game_date,series,series_number,game_number,status,home_score,away_score").order("series_number").order("game_number"); if (!result.error && result.data?.length) games = result.data; }
+    if (page === "schedule") await renderSchedule(games);
+    else {
+      const finals = games.filter(g => ["final", "live"].includes(g.status)).sort((a, b) => (b.game_date || "").localeCompare(a.game_date || ""));
+      root.innerHTML = `${pageHeader("GAME CENTER", "SCORES", "Official game results and live score updates from the FBBL season.")}${finals.length ? `<div class="scores-page-list">${finals.map(gameLine).join("")}</div>` : blank("No scores posted yet", "The league schedule is set. Completed games and live scores will appear here.")}<p class="schedule-hint">See all 20 scheduled games on the <a class="text-link" href="schedule.html">full schedule →</a></p>`;
+    }
+  } else if (page === "players") {
+    let players = [];
+    if (db) { const result = await db.from("players").select("id,display_name,team_name,position,jersey_number,avatar_url").order("display_name"); if (!result.error) players = result.data || []; }
+    await renderPlayerDirectory(players);
+  } else if (page === "player") {
+    const id = new URLSearchParams(location.search).get("id");
+    let player = null;
+    if (db && id) { const result = await db.from("players").select("*").eq("id", id).maybeSingle(); if (!result.error) player = result.data; }
+    if (!player) { root.innerHTML = `${pageHeader("PLAYER PROFILE", "PLAYER NOT FOUND", "No player profile is available for this link yet.")}<a class="text-link" href="players.html">Back to players →</a>`; return; }
+    root.innerHTML = `${pageHeader("PLAYER PROFILE", F.esc(player.display_name))}<section class="profile-hero"><div class="player-avatar large-avatar">${player.avatar_url ? `<img src="${F.esc(player.avatar_url)}" alt=""/>` : "F"}</div><div><h1>${F.esc(player.display_name)}</h1><p>${F.esc(player.team_name || "Team TBA")} · ${F.esc(player.position || "Position TBA")} · ${player.jersey_number == null ? "Number TBA" : `#${player.jersey_number}`}</p></div></section><h2 class="section-page-title profile-stats-title">PLAYER STATISTICS</h2><div class="stats-grid">${[["AVG", "batting_avg"], ["HR", "home_runs"], ["RBI", "rbi"], ["HITS", "hits"], ["RUNS", "runs"], ["SB", "stolen_bases"], ["OBP", "on_base_pct"], ["SLG", "slugging_pct"], ["PITCHER WINS", "pitcher_wins"], ["ERA", "era"], ["STRIKEOUTS", "strikeouts"]].map(([label, key]) => `<div class="stat-tile"><span>${label}</span><b>${player[key] ?? "—"}</b></div>`).join("")}</div>`;
+  } else if (page === "stats") {
+    let players = [];
+    if (db) { const result = await db.from("players").select("id,display_name,team_name,batting_avg,home_runs,rbi,hits,runs,stolen_bases,on_base_pct,slugging_pct,pitcher_wins,era,strikeouts"); if (!result.error) players = result.data || []; }
+    renderStatLeaderboards(players);
+  } else if (page === "news") {
+    let articles = [];
+    if (db) { const result = await db.from("news").select("id,title,category,excerpt,body,image_url,published_at").eq("status", "published").order("published_at", { ascending: false }); if (!result.error) articles = result.data || []; }
+    root.innerHTML = `${pageHeader("AROUND THE LEAGUE", "FBBL NEWS", "Official league announcements, game recaps and team updates.")}${articles.length ? `<div class="articles-list">${articles.map(a => `<article class="article-card">${a.image_url ? `<img src="${F.esc(a.image_url)}" alt=""/>` : ""}<div><p class="story-meta">${F.esc(a.category || "LEAGUE NEWS")} · ${a.published_at ? new Date(a.published_at).toLocaleDateString() : ""}</p><h2>${F.esc(a.title)}</h2><p>${F.esc(a.excerpt || a.body || "")}</p></div></article>`).join("")}</div>` : blank("No articles published yet", "FBBL news and announcements will be posted here by league administrators.")}`;
+  } else if (page === "awards") {
+    let awards = [];
+    if (db) { const result = await db.from("awards").select("title,season,recipient,team_name,details,awarded_at").order("awarded_at", { ascending: false }); if (!result.error) awards = result.data || []; }
+    root.innerHTML = `${pageHeader("RECOGNITION", "LEAGUE AWARDS", "Award winners are listed after they are officially announced.")}${awards.length ? `<div class="awards-grid">${awards.map(a => `<article class="award-card"><span>FBBL HONORS · SEASON ${F.esc(a.season)}</span><h2>${F.esc(a.title)}</h2><b>${F.esc(a.recipient)}</b><p>${F.esc(a.team_name || "")} ${F.esc(a.details || "")}</p></article>`).join("")}</div>` : blank("No awards announced yet", "Official award winners will appear here after league announcements.")}`;
+  }
+}
+
+start();

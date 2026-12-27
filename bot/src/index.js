@@ -4,19 +4,25 @@ const { Client, Events, GatewayIntentBits, EmbedBuilder } = require("discord.js"
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/$/, "");
 const supabaseKey = process.env.SUPABASE_SECRET_KEY;
-const sampleTeams = [
-  { name: "Cardinals", wins: 0, losses: 0, rank: 1 },
-  { name: "Yankees", wins: 0, losses: 0, rank: 2 },
-  { name: "Red Sox", wins: 0, losses: 0, rank: 3 },
-  { name: "Dodgers", wins: 0, losses: 0, rank: 4 }
+const seriesPairs = [
+  [["Cardinals", "Red Sox"], ["Dodgers", "Yankees"]],
+  [["Red Sox", "Dodgers"], ["Yankees", "Cardinals"]],
+  [["Cardinals", "Dodgers"], ["Red Sox", "Yankees"]],
+  [["Yankees", "Cardinals"], ["Dodgers", "Red Sox"]],
+  [["Red Sox", "Cardinals"], ["Yankees", "Dodgers"]],
+  [["Dodgers", "Cardinals"], ["Yankees", "Red Sox"]],
+  [["Cardinals", "Yankees"], ["Red Sox", "Dodgers"]],
+  [["Dodgers", "Yankees"], ["Cardinals", "Red Sox"]],
+  [["Yankees", "Red Sox"], ["Dodgers", "Cardinals"]],
+  [["Red Sox", "Yankees"], ["Cardinals", "Dodgers"]]
 ];
-const sampleGames = [
-  { home_team: "Cardinals", away_team: "Yankees", game_date: null, status: "upcoming" },
-  { home_team: "Red Sox", away_team: "Dodgers", game_date: null, status: "upcoming" }
-];
+const sampleGames = seriesPairs.flatMap((games, seriesIndex) => games.map(([home_team, away_team], gameIndex) => ({
+  home_team, away_team, game_date: null, status: "upcoming", series: `Series ${seriesIndex + 1}`,
+  series_number: seriesIndex + 1, game_number: gameIndex + 1
+})));
 
 async function readTable(table, query) {
-  if (!supabaseUrl || !supabaseKey) return table === "teams" ? sampleTeams : sampleGames;
+  if (!supabaseUrl || !supabaseKey) return table === "teams" ? [] : sampleGames;
   const response = await fetch(`${supabaseUrl}/rest/v1/${table}?${query}`, { headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` } });
   if (!response.ok) throw new Error(`Supabase returned ${response.status}`);
   return response.json();
@@ -27,23 +33,23 @@ client.on(Events.InteractionCreate, async interaction => {
   if (!interaction.isChatInputCommand()) return;
   try {
     if (interaction.commandName === "fbbl") {
-      await interaction.reply("⚾ **FBBL — Fortnite Baseball League**\nDrop in, step up to the plate, and make your mark. Check `/standings` and `/schedule` for league updates.");
+      await interaction.reply("⚾ **FBBL — Fortnite Baller Baseball League**\nCheck `/standings` and `/schedule` for official league updates.");
       return;
     }
     if (interaction.commandName === "standings") {
       const teams = await readTable("teams", "select=name,wins,losses,rank&order=rank.asc&limit=20");
-      const rows = teams.map(team => `**${team.rank}. ${team.name}** — ${team.wins}-${team.losses}`).join("\n") || "No teams have been added yet.";
-      await interaction.reply({ embeds: [new EmbedBuilder().setColor(0xc6f36b).setTitle("FBBL Standings").setDescription(rows)] });
+      const rows = teams.map((team, index) => `**${team.rank || index + 1}. ${team.name}** — ${team.wins}-${team.losses}`).join("\n") || "Official standings will show here when the FBBL database is connected.";
+      await interaction.reply({ embeds: [new EmbedBuilder().setColor(0x1478f2).setTitle("FBBL Standings").setDescription(rows)] });
       return;
     }
     if (interaction.commandName === "schedule") {
       const count = interaction.options.getInteger("count") || 5;
-      const games = await readTable("games", `select=home_team,away_team,game_date,status&game_date=gte.${encodeURIComponent(new Date().toISOString())}&order=game_date.asc&limit=${count}`);
+      const games = await readTable("games", `select=home_team,away_team,game_date,status,series,series_number,game_number&status=eq.upcoming&order=series_number.asc,game_number.asc&limit=${count}`);
       const rows = games.map(game => {
-        const date = game.game_date ? `<t:${Math.floor(new Date(game.game_date).getTime() / 1000)}:F>` : "Date to be announced";
-        return `**${game.home_team} vs ${game.away_team}**\n${date} · ${game.status}`;
+        const when = game.game_date ? `<t:${Math.floor(new Date(game.game_date).getTime() / 1000)}:F>` : "Teams arrange playing time";
+        return `**${game.series || `Series ${game.series_number}`} · Game ${game.game_number}: ${game.home_team} vs ${game.away_team}**\n${when}`;
       }).join("\n\n") || "No upcoming games are posted yet.";
-      await interaction.reply({ embeds: [new EmbedBuilder().setColor(0x4388bb).setTitle("Upcoming FBBL Games").setDescription(rows)] });
+      await interaction.reply({ embeds: [new EmbedBuilder().setColor(0x1478f2).setTitle("Upcoming FBBL Games").setDescription(rows)] });
     }
   } catch (error) {
     console.error(error);
