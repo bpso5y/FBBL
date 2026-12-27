@@ -55,8 +55,13 @@ function showDashboard(user) {
 async function checkSession() {
   const { data: { session } } = await adminDb.auth.getSession();
   if (!session) { showLogin(); return; }
-  const { data, error } = await adminDb.from("admins").select("user_id").eq("user_id", session.user.id).maybeSingle();
-  if (error || !data) showNotAdmin(session.user); else showDashboard(session.user);
+  const { data: allowed, error } = await adminDb.rpc("is_fbbl_admin");
+  if (error) {
+    adminRoot.innerHTML = `<div class="login-card"><p class="eyebrow">ACCESS CHECK</p><h1>ADMIN CHECK FAILED</h1><p>The signed-in account could not be checked against the FBBL admin list.</p><p class="form-message">${e(error.message)}</p><p>Make sure the FBBL schema has finished running in the connected Supabase project.</p><button class="button button-ghost" id="admin-signout">Sign out</button></div>`;
+    adminRoot.querySelector("#admin-signout").addEventListener("click", async () => { await adminDb.auth.signOut(); showLogin(); });
+    return;
+  }
+  if (allowed === true) showDashboard(session.user); else showNotAdmin(session.user);
 }
 
 function collectRow(def, form) {
