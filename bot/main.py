@@ -243,7 +243,7 @@ async def schedule(interaction: discord.Interaction, count: app_commands.Range[i
 @app_commands.autocomplete(player=autocomplete_player)
 async def addstats(interaction: discord.Interaction, player: str, gp: int = 1, ab: int = 0, h: int = 0,
                    hr: int = 0, rbi: int = 0, r: int = 0, bb: int = 0, so: int = 0, sb: int = 0,
-                   w: int = 0, ip: float = 0, er: int = 0, k: int = 0):
+                   w: int = 0, ip: float = 0.0, er: int = 0, k: int = 0):
     if not await reject_unless_manager(interaction):
         return
     increments = {"games_played": gp, "at_bats": ab, "hits": h, "home_runs": hr, "rbi": r, "runs": r,
