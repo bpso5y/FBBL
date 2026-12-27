@@ -38,11 +38,15 @@ create table if not exists public.players (
   position text,
   jersey_number integer,
   avatar_url text,
+  games_played integer not null default 0,
+  at_bats integer not null default 0,
   batting_avg numeric(5,3),
   home_runs integer,
   rbi integer,
   hits integer,
   runs integer,
+  walks integer not null default 0,
+  batting_strikeouts integer not null default 0,
   stolen_bases integer,
   on_base_pct numeric(5,3),
   slugging_pct numeric(5,3),
@@ -52,6 +56,7 @@ create table if not exists public.players (
   overall_rating integer check (overall_rating between 0 and 99),
   earned_runs integer,
   innings_pitched numeric(6,1),
+  pitcher_strikeouts integer not null default 0,
   putouts integer,
   created_at timestamptz not null default now()
 );
@@ -59,11 +64,15 @@ alter table public.players add column if not exists team_name text references pu
 alter table public.players add column if not exists position text;
 alter table public.players add column if not exists jersey_number integer;
 alter table public.players add column if not exists avatar_url text;
+alter table public.players add column if not exists games_played integer not null default 0;
+alter table public.players add column if not exists at_bats integer not null default 0;
 alter table public.players add column if not exists batting_avg numeric(5,3);
 alter table public.players add column if not exists home_runs integer;
 alter table public.players add column if not exists rbi integer;
 alter table public.players add column if not exists hits integer;
 alter table public.players add column if not exists runs integer;
+alter table public.players add column if not exists walks integer not null default 0;
+alter table public.players add column if not exists batting_strikeouts integer not null default 0;
 alter table public.players add column if not exists stolen_bases integer;
 alter table public.players add column if not exists on_base_pct numeric(5,3);
 alter table public.players add column if not exists slugging_pct numeric(5,3);
@@ -73,6 +82,7 @@ alter table public.players add column if not exists strikeouts integer;
 alter table public.players add column if not exists overall_rating integer;
 alter table public.players add column if not exists earned_runs integer;
 alter table public.players add column if not exists innings_pitched numeric(6,1);
+alter table public.players add column if not exists pitcher_strikeouts integer not null default 0;
 alter table public.players add column if not exists putouts integer;
 
 create table if not exists public.news (
