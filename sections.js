@@ -1,4 +1,5 @@
 const F = window.FBBL;
+const PUBLIC_PLAYER_FIELDS = "id,display_name,team_name,position,jersey_number,avatar_url,games_played,at_bats,hits,home_runs,rbi,runs,walks,batting_strikeouts,stolen_bases,batting_avg,on_base_pct,pitcher_wins,innings_pitched,earned_runs,era,pitcher_strikeouts";
 const root = document.querySelector("#page-content");
 const page = document.querySelector("main[data-page]")?.dataset.page;
 const blank = (title, detail) => `<div class="empty-state"><span class="empty-mark">—</span><h2>${title}</h2><p>${detail}</p></div>`;
@@ -101,7 +102,7 @@ async function start() {
     if (db) {
       const [teamResult, playersResult, gamesResult] = await Promise.all([
         db.from("teams").select("*").eq("name", item.name).maybeSingle(),
-        db.from("players").select("*").eq("team_name", item.name).order("display_name"),
+        db.from("players").select(PUBLIC_PLAYER_FIELDS).eq("team_name", item.name).order("display_name"),
         db.from("games").select("home_team,away_team,game_date,series,series_number,game_number,status,home_score,away_score").or(`home_team.eq.${item.name},away_team.eq.${item.name}`).order("series_number")
       ]);
       if (!teamResult.error) teamRow = teamResult.data;
@@ -132,20 +133,20 @@ async function start() {
     }
   } else if (page === "players") {
     let players = [], queryError = "";
-    if (db) { const result = await db.from("players").select("*").order("display_name"); if (!result.error) players = result.data || []; else queryError = result.error.message; }
+    if (db) { const result = await db.from("players").select(PUBLIC_PLAYER_FIELDS).order("display_name"); if (!result.error) players = result.data || []; else queryError = result.error.message; }
     else queryError = "The site is not connected to Supabase. Check config.js.";
     players = mergePlayers(players);
     await renderPlayerDirectory(players, queryError);
   } else if (page === "player") {
     const id = new URLSearchParams(location.search).get("id");
     let player = F.players.find(p => p.id === id) || null;
-    if (db && id && !player) { const result = await db.from("players").select("*").eq("id", id).maybeSingle(); if (!result.error) player = result.data; }
+    if (db && id && !player) { const result = await db.from("players").select(PUBLIC_PLAYER_FIELDS).eq("id", id).maybeSingle(); if (!result.error) player = result.data; }
     if (!player) { root.innerHTML = `${pageHeader("PLAYER PROFILE", "PLAYER NOT FOUND", "No player profile is available for this link yet.")}<a class="text-link" href="players.html">Back to players →</a>`; return; }
     const playerMeta = [player.team_name, player.position, player.jersey_number == null ? "" : `#${player.jersey_number}`].filter(Boolean).map(F.esc).join(" · ");
     root.innerHTML = `${pageHeader("PLAYER PROFILE", F.esc(player.display_name))}<section class="profile-hero">${player.avatar_url ? `<div class="player-avatar large-avatar"><img src="${F.esc(player.avatar_url)}" alt=""/></div>` : ""}<div><h1 class="profile-player-name">${playerMark(player.team_name)}${F.esc(player.display_name)}</h1><p>${playerMeta}</p></div></section><h2 class="section-page-title profile-stats-title">PLAYER STATISTICS</h2><div class="stats-grid">${[["GP", "games_played"], ["AB", "at_bats"], ["H", "hits"], ["HR", "home_runs"], ["RBI", "rbi"], ["R", "runs"], ["BB", "walks"], ["SO", "batting_strikeouts"], ["SB", "stolen_bases"], ["AVG", "batting_avg"], ["OBP", "on_base_pct"], ["W", "pitcher_wins"], ["IP", "innings_pitched"], ["ER", "earned_runs"], ["ERA", "era"], ["PITCHING K", "pitcher_strikeouts"]].map(([label, key]) => `<div class="stat-tile"><span>${label}</span><b>${player[key] ?? "—"}</b></div>`).join("")}</div>`;
   } else if (page === "stats") {
     let players = [];
-    if (db) { const result = await db.from("players").select("*"); if (!result.error) players = result.data || []; }
+    if (db) { const result = await db.from("players").select(PUBLIC_PLAYER_FIELDS); if (!result.error) players = result.data || []; }
     renderStatLeaderboards(players);
   } else if (page === "news") {
     let articles = [];
