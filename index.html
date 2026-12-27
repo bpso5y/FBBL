@@ -1,46 +1,105 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#101b18" />
-    <meta name="description" content="Fortnite Baseball League — the diamond is dropping in." />
-    <title>FBBL — Fortnite Baseball League</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css" />
-    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script defer src="app.js"></script>
-  </head>
-  <body>
-    <header class="topbar">
-      <a class="brand" href="#home" aria-label="FBBL home"><span class="brand-mark">F</span><span>FBBL<span class="brand-dot">.</span></span></a>
-      <nav><a href="#standings">Standings</a><a href="#schedule">Schedule</a><a href="#about">About</a></nav>
-      <a class="discord-link" href="#community"><span class="status-dot"></span> Join the community <span aria-hidden="true">↗</span></a>
-    </header>
-    <main id="home">
-      <section class="hero">
-        <div class="hero-grid"></div>
-        <div class="hero-content">
-          <p class="eyebrow"><span class="eyebrow-line"></span> THE NEXT GAME STARTS HERE</p>
-          <h1>FORTNITE<br /><span>BASEBALL</span><br />LEAGUE<span class="period">.</span></h1>
-          <p class="hero-copy">Drop in. Step up to the plate. Make your mark.<br />This is baseball, FBBL style.</p>
-          <div class="hero-actions"><a class="button button-bright" href="#schedule">See the schedule <span>↘</span></a><a class="text-link" href="#about">Discover FBBL <span>→</span></a></div>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#071225" />
+  <meta name="description" content="The official home of the Fortnite Baller Baseball League." />
+  <title>FBBL — Fortnite Baller Baseball League</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="FBBL home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 39 32 8l5 4L13 43zM28 11l7-6 5 5-5 7M8 37l5 5-7 1z"/><circle cx="35" cy="35" r="8"/><path d="m31 31 2 2m5 5 2 2m-9-1 2-2m5-5 2-2"/></svg></span>
+      <span class="brand-word">FBBL</span>
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="active" href="#home"><span>⌂</span> Home</a>
+      <a href="#standings"><span>🏆</span> Standings</a>
+      <a href="#players"><span>♟</span> Players</a>
+      <a href="#stats"><span>▥</span> Stats</a>
+      <a href="#schedule"><span>▦</span> Schedule</a>
+    </nav>
+    <a class="discord-button" href="https://discord.gg/dFbknzvaZ" target="_blank" rel="noreferrer"><span>◉</span> FBBL</a>
+  </header>
+  <main id="home">
+    <section class="hero" aria-label="FBBL league home">
+      <div class="hero-art" aria-hidden="true"></div>
+      <div class="hero-shade"></div>
+      <div class="hero-copy">
+        <div class="hero-emblem">
+          <span class="emblem-batter" aria-hidden="true">⚾</span>
+          <span class="hero-title">FBBL</span>
         </div>
-        <div class="hero-stamp"><span>PLAY</span><span>YOUR</span><span>GAME</span><b>FBBL / 01</b></div>
-        <div class="hero-bottom"><span>EST. IN THE STORM</span><span>FORTNITE × BASEBALL</span><span>SEASON 01 <i>●</i></span></div>
-      </section>
-      <section class="ticker" aria-label="League motto"><div>ONE LEAGUE <b>✳</b> BIG PLAYS ONLY <b>✳</b> ALL SKILL LEVELS <b>✳</b> ONE LEAGUE <b>✳</b> BIG PLAYS ONLY <b>✳</b></div></section>
-      <section class="section standings-section" id="standings">
-        <div class="section-heading"><div><p class="eyebrow dark-eyebrow">THE RACE IS ON</p><h2>LEAGUE <span>STANDINGS</span></h2></div><span class="season-pill"><i></i> SEASON 01</span></div>
-        <div class="table-wrap"><table><thead><tr><th>RK</th><th>TEAM</th><th>W</th><th>L</th><th>PCT</th><th>GB</th><th>STREAK</th></tr></thead><tbody id="standings-body"><tr><td class="rank">01</td><td><span class="team-icon icon-cardinals">C</span> Cardinals</td><td>0</td><td>0</td><td>.000</td><td>—</td><td class="streak">—</td></tr><tr><td class="rank">02</td><td><span class="team-icon icon-yankees">Y</span> Yankees</td><td>0</td><td>0</td><td>.000</td><td>—</td><td class="streak">—</td></tr><tr><td class="rank">03</td><td><span class="team-icon icon-redsox">RS</span> Red Sox</td><td>0</td><td>0</td><td>.000</td><td>—</td><td class="streak">—</td></tr><tr><td class="rank">04</td><td><span class="team-icon icon-dodgers">D</span> Dodgers</td><td>0</td><td>0</td><td>.000</td><td>—</td><td class="streak">—</td></tr></tbody></table></div>
-        <p class="data-note" id="data-note">Season 01 · scores and records will show here</p>
-      </section>
-      <section class="schedule-section" id="schedule"><div class="section schedule-inner"><div class="section-heading"><div><p class="eyebrow dark-eyebrow">CIRCLE THIS</p><h2>UP NEXT<span class="period">.</span></h2></div><a class="view-all" href="#community">Full schedule <span>→</span></a></div><div class="games" id="games-list"><article class="game-card"><div class="game-meta"><span>OPENING SERIES</span><span>GAME 01</span></div><div class="matchup"><div class="match-team"><span class="team-icon icon-cardinals">C</span><span>Cardinals</span></div><div class="versus">VS</div><div class="match-team"><span class="team-icon icon-yankees">Y</span><span>Yankees</span></div></div><div class="game-footer"><span>DATE TO BE ANNOUNCED</span><span class="game-live"><i></i> UPCOMING</span></div></article><article class="game-card featured-game"><div class="game-meta"><span>OPENING SERIES</span><span>GAME 02</span></div><div class="matchup"><div class="match-team"><span class="team-icon icon-redsox">RS</span><span>Red Sox</span></div><div class="versus">VS</div><div class="match-team"><span class="team-icon icon-dodgers">D</span><span>Dodgers</span></div></div><div class="game-footer"><span>DATE TO BE ANNOUNCED</span><span class="game-live"><i></i> UPCOMING</span></div></article></div></div></section>
-      <section class="about-section" id="about"><div class="section about-grid"><div><p class="eyebrow">WELCOME TO THE CLUBHOUSE</p><h2>NEW GAME.<br /><span>SAME LOVE</span><br />FOR THE DIAMOND.</h2></div><div class="about-copy"><p>FBBL brings the energy of baseball to the world of Fortnite. Teams, matchups, friendly competition, and a community that makes every inning count.</p><p>We’re just getting warmed up. Come meet the teams and help shape the first season.</p><a class="button button-outline" href="#community">Find your people <span>↗</span></a></div></div></section>
-      <section class="community-section" id="community"><div class="community-card"><div><p class="eyebrow dark-eyebrow">YOUR NEXT TEAMMATE IS IN THERE</p><h2>MEET US<br />IN THE <span>CLUBHOUSE.</span></h2></div><a class="button button-dark" href="https://discord.gg/dFbknzvaZ" target="_blank" rel="noreferrer">Join the Discord <span>↗</span></a><span class="community-ball">F</span></div></section>
-    </main>
-    <footer><a class="brand footer-brand" href="#home"><span class="brand-mark">F</span><span>FBBL<span class="brand-dot">.</span></span></a><span>FORTNITE BASEBALL LEAGUE · BUILT FOR THE LOVE OF THE GAME</span><a href="#home">BACK TO TOP ↑</a></footer>
-  </body>
+        <p class="hero-kicker">FORTNITE BALLER BASEBALL LEAGUE</p>
+        <div class="hero-rule"><span></span><b>OFFICIAL LEAGUE HUB</b><span></span></div>
+      </div>
+      <div class="hero-corner"><span>THE ULTIMATE</span><strong>FORTNITE BASEBALL<br />LEAGUE</strong></div>
+    </section>
+
+    <section class="stats-strip" id="stats" aria-label="League overview">
+      <article class="stat-card"><span class="stat-icon">▦</span><div><small>SEASON</small><strong>01</strong></div></article>
+      <article class="stat-card"><span class="stat-icon">♟</span><div><small>TEAMS</small><strong>04</strong></div></article>
+      <article class="stat-card"><span class="stat-icon trophy">🏆</span><div><small>GAMES PLAYED</small><strong>00</strong></div></article>
+      <article class="stat-card"><span class="stat-icon">★</span><div><small>LEAGUE TYPE</small><strong class="stat-word">Competitive</strong></div></article>
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="panel standings-panel" id="standings">
+        <div class="panel-title"><span class="panel-symbol">🏆</span><h2>LEAGUE STANDINGS</h2></div>
+        <div class="standings-list">
+          <div class="standings-head"><span>RK</span><span>TEAM</span><span>RECORD</span></div>
+          <div class="standings-body" id="standings-body">
+            <div class="standing-row"><span class="rank">1</span><span class="team-name"><i class="team-badge cardinals">C</i> Cardinals</span><b>0–0</b></div>
+            <div class="standing-row"><span class="rank">2</span><span class="team-name"><i class="team-badge yankees">NY</i> Yankees</span><b>0–0</b></div>
+            <div class="standing-row"><span class="rank">3</span><span class="team-name"><i class="team-badge redsox">B</i> Red Sox</span><b>0–0</b></div>
+            <div class="standing-row"><span class="rank">4</span><span class="team-name"><i class="team-badge dodgers">LA</i> Dodgers</span><b>0–0</b></div>
+          </div>
+        </div>
+        <p class="panel-note" id="data-note">Season 01 · opening records start at 0–0</p>
+        <a class="panel-link" href="#schedule">View the schedule <span>→</span></a>
+      </article>
+
+      <article class="panel news-panel">
+        <div class="panel-title"><span class="panel-symbol">◈</span><h2>LEAGUE UPDATE</h2></div>
+        <div class="news-content">
+          <div class="news-photo" role="img" aria-label="Night baseball stadium"><span>FBBL</span><i>SEASON 01</i></div>
+          <div class="news-copy"><h3>Season 1 is here!</h3><p>Meet the four teams, follow the standings, and keep up with every matchup in Fortnite baseball.</p><a href="#schedule">See the opening matchups <span>→</span></a></div>
+        </div>
+        <div class="news-footer"><span>FORTNITE BALLER BASEBALL LEAGUE</span><span class="live-dot"></span></div>
+      </article>
+
+      <article class="panel players-panel" id="players">
+        <div class="panel-title"><span class="panel-symbol">▥</span><h2>TOP PLAYERS</h2></div>
+        <div class="player-empty">
+          <span class="player-empty-icon">♟</span>
+          <strong>Player leaders start here</strong>
+          <p>Player stats will show once rosters and game results are added.</p>
+        </div>
+        <a class="panel-link" href="https://discord.gg/dFbknzvaZ" target="_blank" rel="noreferrer">Join the FBBL Discord <span>↗</span></a>
+      </article>
+    </section>
+
+    <section class="schedule-section" id="schedule">
+      <div class="section-heading"><div><p class="eyebrow">FIRST UP</p><h2>OPENING MATCHUPS</h2></div><span class="season-tag"><i></i> SEASON 01</span></div>
+      <div class="games" id="games-list">
+        <article class="game-card"><div class="game-meta"><span>GAME 01</span><span>DATE TO BE ANNOUNCED</span></div><div class="matchup"><div class="match-team"><i class="team-badge cardinals">C</i><strong>Cardinals</strong></div><span class="versus">VS</span><div class="match-team"><i class="team-badge yankees">NY</i><strong>Yankees</strong></div></div><div class="game-footer"><span>OPENING SERIES</span><span class="upcoming"><i></i> UPCOMING</span></div></article>
+        <article class="game-card"><div class="game-meta"><span>GAME 02</span><span>DATE TO BE ANNOUNCED</span></div><div class="matchup"><div class="match-team"><i class="team-badge redsox">B</i><strong>Red Sox</strong></div><span class="versus">VS</span><div class="match-team"><i class="team-badge dodgers">LA</i><strong>Dodgers</strong></div></div><div class="game-footer"><span>OPENING SERIES</span><span class="upcoming"><i></i> UPCOMING</span></div></article>
+      </div>
+    </section>
+
+    <section class="about-strip" id="about">
+      <div><p class="eyebrow">WELCOME TO FBBL</p><h2>FOUR TEAMS.<br /><span>ONE LEAGUE.</span></h2></div>
+      <p>Follow the Cardinals, Yankees, Red Sox, and Dodgers as they compete in Fortnite baseball. League updates, schedules, and standings live here.</p>
+      <a class="discord-button large" href="https://discord.gg/dFbknzvaZ" target="_blank" rel="noreferrer">Join the Discord <span>↗</span></a>
+    </section>
+  </main>
+  <footer><a class="brand footer-brand" href="#home"><span class="brand-mark">F</span><span class="brand-word">FBBL</span></a><span>FORTNITE BALLER BASEBALL LEAGUE · SEASON 01</span><a href="#home">BACK TO TOP ↑</a></footer>
+</body>
 </html>
