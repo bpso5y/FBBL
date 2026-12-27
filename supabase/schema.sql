@@ -30,9 +30,14 @@ alter table public.games enable row level security;
 create policy "Public can read teams" on public.teams for select to anon, authenticated using (true);
 create policy "Public can read games" on public.games for select to anon, authenticated using (true);
 
+update public.teams set name = 'Cardinals', color = '#c41e3a', rank = 1 where name = 'Apex All-Stars';
+update public.teams set name = 'Yankees', color = '#0c2340', rank = 2 where name = 'Storm Chasers';
+update public.teams set name = 'Red Sox', color = '#bd3039', rank = 3 where name = 'Diamond District';
+update public.teams set name = 'Dodgers', color = '#005a9c', rank = 4 where name = 'Rift Runners';
+
 insert into public.teams (name, wins, losses, color, rank) values
-  ('Apex All-Stars', 0, 0, '#f07743', 1),
-  ('Storm Chasers', 0, 0, '#4388bb', 2),
-  ('Diamond District', 0, 0, '#8870c9', 3),
-  ('Rift Runners', 0, 0, '#72a653', 4)
-on conflict (name) do nothing;
+  ('Cardinals', 0, 0, '#c41e3a', 1),
+  ('Yankees', 0, 0, '#0c2340', 2),
+  ('Red Sox', 0, 0, '#bd3039', 3),
+  ('Dodgers', 0, 0, '#005a9c', 4)
+on conflict (name) do update set color = excluded.color, rank = excluded.rank;
