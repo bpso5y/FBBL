@@ -4,7 +4,7 @@ FBBL is a responsive league website with a public dashboard, team and player pag
 
 ## Website
 
-The site is static HTML, CSS, and JavaScript and deploys from the repository root on Vercel. The four confirmed clubs are Cardinals, Yankees, Red Sox, and Dodgers. The 20-game, 10-series rotation supplied by the league is included in the site and the database seed. There are no fixed game dates; teams arrange their own playing time.
+The site is static HTML, CSS, and JavaScript and deploys from the repository root on Vercel. The four confirmed clubs are Cardinals, Yankees, Red Sox, and Dodgers. The 20-game, 10-series rotation supplied by the league is included in the site and the database seed. There are no fixed game dates; teams arrange their own playing time. Season 1 rosters, PMs, and overall ratings are seeded in Supabase. Award categories, six stat-leader boards, and a league history page are included.
 
 ## Connect Supabase
 
@@ -23,3 +23,4 @@ The bot is a separate Node.js service in `bot/`. Copy `bot/.env.example` to `bot
 ## Deploy
 
 Push changes to GitHub `main`. The connected Vercel project deploys the site automatically. If it is not connected, import the FBBL GitHub repository in Vercel and deploy the repository root.
+
