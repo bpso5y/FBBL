@@ -1,10 +1,16 @@
 (() => {
   const teams = [
-    { name: "Cardinals", logo: "team-cardinals.png", color: "#c41e3a" },
-    { name: "Yankees", logo: "team-yankees.png", color: "#163a70" },
-    { name: "Red Sox", logo: "team-red-sox.png", color: "#bd3039" },
-    { name: "Dodgers", logo: "team-dodgers.png", color: "#005a9c" }
+    { name: "Cardinals", logo: "team-cardinals.png", color: "#c41e3a", manager: "BJP" },
+    { name: "Yankees", logo: "team-yankees.png", color: "#163a70", manager: "blue c red c" },
+    { name: "Red Sox", logo: "team-red-sox.png", color: "#bd3039", manager: "Tony Diaz" },
+    { name: "Dodgers", logo: "team-dodgers.png", color: "#005a9c", manager: "G_hopoff" }
   ];
+  const players = [
+    ["BJP", "Cardinals", 96], ["AURA Tuck", "Cardinals", 89], ["FRANK VØRTEX", "Cardinals", 91], ["THE snipes", "Cardinals", 88],
+    ["G_hopoff", "Dodgers", 84], ["MikeProdz", "Dodgers", 70], ["SiFi", "Dodgers", 82], ["Boomy", "Dodgers", 94],
+    ["blue c red c", "Yankees", 93], ["Brens", "Yankees", 89], ["DaneChris3", "Yankees", 90], ["ego revis", "Yankees", 99],
+    ["Tony Diaz", "Red Sox", 91], ["xavis", "Red Sox", 89], ["ZND_King(him)/special", "Red Sox", 92], ["𝓐𝓙", "Red Sox", 76]
+  ].map(([display_name, team_name, overall_rating]) => ({ id: `local-${team_name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${display_name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, display_name, team_name, overall_rating }));
   const seriesPairs = [
     [["Cardinals", "Red Sox"], ["Dodgers", "Yankees"]],
     [["Red Sox", "Dodgers"], ["Yankees", "Cardinals"]],
@@ -43,7 +49,7 @@
   const footer = document.querySelector("#site-footer");
   if (footer) footer.innerHTML = `<footer class="site-footer"><a class="footer-brand" href="index.html"><img src="assets/neon-blue-fbbl-crest.png" alt="" /><b>FBBL</b></a><span>FORTNITE BALLER BASEBALL LEAGUE · SEASON 01</span><nav class="footer-links" aria-label="Footer navigation">${nav.slice(1).map(([label, href]) => `<a href="${href}">${label}</a>`).join("")}<a href="admin.html">Admin</a></nav><a href="#top">BACK TO TOP ↑</a></footer>`;
   window.FBBL = {
-    teams, schedule,
+    teams, players, schedule,
     esc: value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]),
     team: name => teams.find(team => team.name.toLowerCase() === String(name || "").toLowerCase()),
     logo: name => { const item = teams.find(row => row.name.toLowerCase() === String(name || "").toLowerCase()); return item ? (logoOverrides.get(item.name) || `assets/${item.logo}`) : ""; },
