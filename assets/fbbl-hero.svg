@@ -45,19 +45,5 @@
   <circle cx="138" cy="117" r="7"/><circle cx="166" cy="123" r="7"/><circle cx="194" cy="128" r="7"/><circle cx="222" cy="134" r="7"/><circle cx="250" cy="140" r="7"/>
   <circle cx="1520" cy="122" r="7"/><circle cx="1550" cy="127" r="7"/><circle cx="1580" cy="132" r="7"/><circle cx="1610" cy="137" r="7"/><circle cx="1640" cy="142" r="7"/>
 </g>
-<g transform="translate(360 104)" fill="#071225" stroke="#a8dcff" stroke-width="5" stroke-linejoin="round">
-  <path d="M90 67q-8-32 19-46 29-13 52 7l10 30-16 17-2 52-48 6-3-53z"/>
-  <path d="M105 122 69 150l-29 96 67 18 42-84 26 78 64-20-40-112-31-28z"/>
-  <path d="M46 246 18 355h41l52-97M199 250l23 106h42l-23-128z"/>
-  <path d="m74 143 79-12 28 61-78 29z" fill="#1264c9"/>
-  <path d="M124 161h46v20h-46z" fill="#f4f9ff" stroke="none"/>
-  <path d="M102 62 182 20l17 15-82 50z" fill="#071225"/>
-  <path d="M109 66 38 11l-12 15 78 61z" fill="#0a1932"/>
-  <path d="M28 18 0 0" stroke-width="11"/>
-  <path d="M165 13q8-34 41-24l8 25-17 25z" fill="#071225"/>
-</g>
-<g transform="translate(1480 265)" fill="#f2f7ff" stroke="#a5d8ff" stroke-width="3">
-  <circle r="62"/><path d="M-36-47q25 23 25 94m47-94q-25 23-25 94" fill="none" stroke="#d42b47" stroke-width="5"/>
-</g>
 <rect width="1800" height="560" fill="url(#glow)" opacity=".18"/>
 </svg>
