@@ -222,3 +222,11 @@ create policy "FBBL admins upload assets" on storage.objects for insert to authe
 create policy "FBBL admins update assets" on storage.objects for update to authenticated using (bucket_id = 'fbbl-assets' and public.is_fbbl_admin()) with check (bucket_id = 'fbbl-assets' and public.is_fbbl_admin());
 create policy "FBBL admins delete assets" on storage.objects for delete to authenticated using (bucket_id = 'fbbl-assets' and public.is_fbbl_admin());
 
+
+-- The bot connects with service_role. RLS policies do not replace SQL table grants.
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+alter default privileges in schema public
+  grant select, insert, update, delete on tables to service_role;
+alter default privileges in schema public
+  grant usage, select on sequences to service_role;
